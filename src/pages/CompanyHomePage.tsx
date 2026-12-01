@@ -1755,34 +1755,6 @@ export const CompanyHomePage: React.FC = () => {
                   <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-violet-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
                 </a>
 
-                {/* WhatsApp & Live Chat */}
-                <a
-                  href="https://wa.me/917339247493"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-300 shadow-2xs hover:shadow-md transition-all duration-300 flex items-center gap-3.5 group cursor-pointer"
-                >
-                  <div className="w-11 h-11 rounded-xl bg-emerald-50 group-hover:bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 transition-colors">
-                    <Phone className="w-5 h-5" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">WHATSAPP &amp; SUPPORT</span>
-                      <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        ONLINE
-                      </span>
-                    </div>
-                    <div className="font-extrabold text-sm text-slate-950 group-hover:text-emerald-700 transition-colors">
-                      +91 73392 47493
-                    </div>
-                    <div className="text-xs text-slate-500 font-medium">
-                      Live chat &bull; Mon–Sat, 9AM–8PM IST
-                    </div>
-                  </div>
-                  <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
-                </a>
-
                 {/* Headquarters */}
                 <a
                   href="https://maps.google.com/?q=L-2-1754-A,+120+feet+road,+Anna+Nagar,+Trichy,+Tamil+Nadu+620026"
@@ -1996,43 +1968,79 @@ export const CompanyHomePage: React.FC = () => {
                     levloxtech@gmail.com
                   </a>
                 </div>
-                <div className="flex items-center gap-2.5">
-                  <Phone className="w-4 h-4 text-violet-600 shrink-0" />
-                  <span>
-                    WhatsApp: <a href="https://wa.me/917339247493" target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-900 hover:text-emerald-600 transition-colors">+91 73392 47493</a> (Mon–Sat, 9AM–8PM IST)
-                  </span>
-                </div>
               </div>
 
-              {/* Company Social Channels */}
-              <div className="pt-2 flex items-center gap-2.5">
-                <a
-                  href="https://instagram.com/levloxtech"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#E4405F] hover:bg-white hover:border-[#E4405F]/40 transition-all shadow-2xs hover:scale-105 active:scale-95"
-                  title="Follow on Instagram"
-                >
-                  <InstagramIcon className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href="https://linkedin.com/company/levloxtech"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#0A66C2] hover:bg-white hover:border-[#0A66C2]/40 transition-all shadow-2xs hover:scale-105 active:scale-95"
-                  title="Connect on LinkedIn"
-                >
-                  <LinkedinIcon className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href="https://facebook.com/levloxtech"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#1877F2] hover:bg-white hover:border-[#1877F2]/40 transition-all shadow-2xs hover:scale-105 active:scale-95"
-                  title="Follow on Facebook"
-                >
-                  <FacebookIcon className="w-3.5 h-3.5" />
-                </a>
+              {/* Company & Personal Social Channels */}
+              <div className="pt-2 space-y-3">
+                <div>
+                  <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Levlox Tech
+                  </span>
+                  <div className="flex items-center gap-2.5">
+                    <a
+                      href="https://instagram.com/levloxtech"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#E4405F] hover:bg-white hover:border-[#E4405F]/40 transition-all shadow-2xs hover:scale-105 active:scale-95"
+                      title="Levlox Tech Instagram"
+                    >
+                      <InstagramIcon className="w-3.5 h-3.5" />
+                    </a>
+                    <a
+                      href="https://linkedin.com/company/levloxtech"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#0A66C2] hover:bg-white hover:border-[#0A66C2]/40 transition-all shadow-2xs hover:scale-105 active:scale-95"
+                      title="Levlox Tech LinkedIn"
+                    >
+                      <LinkedinIcon className="w-3.5 h-3.5" />
+                    </a>
+                    <a
+                      href="https://facebook.com/levloxtech"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#1877F2] hover:bg-white hover:border-[#1877F2]/40 transition-all shadow-2xs hover:scale-105 active:scale-95"
+                      title="Levlox Tech Facebook"
+                    >
+                      <FacebookIcon className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    My Account (Abdul Kalam Azad)
+                  </span>
+                  <div className="flex items-center gap-2.5">
+                    <a
+                      href="https://instagram.com/abdul_kalam_azad"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#E4405F] hover:bg-white hover:border-[#E4405F]/40 transition-all shadow-2xs hover:scale-105 active:scale-95"
+                      title="Abdul Kalam Azad Instagram"
+                    >
+                      <InstagramIcon className="w-3.5 h-3.5" />
+                    </a>
+                    <a
+                      href="https://www.linkedin.com/in/abdulkalam09/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#0A66C2] hover:bg-white hover:border-[#0A66C2]/40 transition-all shadow-2xs hover:scale-105 active:scale-95"
+                      title="Abdul Kalam Azad LinkedIn"
+                    >
+                      <LinkedinIcon className="w-3.5 h-3.5" />
+                    </a>
+                    <a
+                      href="https://facebook.com/abdul.kalam.azad"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#1877F2] hover:bg-white hover:border-[#1877F2]/40 transition-all shadow-2xs hover:scale-105 active:scale-95"
+                      title="Abdul Kalam Azad Facebook"
+                    >
+                      <FacebookIcon className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
               </div>
             </div>
 

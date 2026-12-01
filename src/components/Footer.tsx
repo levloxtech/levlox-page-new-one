@@ -118,16 +118,16 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPolicy }) => {
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-violet-300 flex-shrink-0 mt-0.5" />
                 <span className="font-sans leading-snug">
-                  Levlox Technologies Private Limited, Tech Corridor, OMR, Chennai, Tamil Nadu 600096, India
+                  L-2-1754-A, 120 feet road, Anna Nagar, Trichy, Tamil Nadu 620026
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-violet-300 flex-shrink-0" />
                 <a
-                  href="mailto:support@levlox.tech"
+                  href="mailto:sales@levlox.in"
                   className="font-mono text-slate-200 hover:text-white transition-colors"
                 >
-                  support@levlox.tech &bull; admissions@levlox.tech
+                  sales@levlox.in &bull; levloxtech@gmail.com
                 </a>
               </div>
               <div className="flex items-center gap-2.5">
@@ -143,20 +143,40 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPolicy }) => {
               </div>
             </div>
 
-            {/* Levlox Tech Official Instagram */}
+            {/* Levlox Tech Official Social Channels */}
             <div className="pt-2">
               <span className="block text-[11px] font-mono uppercase tracking-wider text-white/60 mb-2 font-bold">
                 Levlox Tech Official:
               </span>
-              <a
-                href="https://instagram.com/levlox_tech"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold border border-white/10 transition-all hover:scale-105"
-              >
-                <InstagramIcon className="w-3.5 h-3.5 text-pink-400" />
-                <span>@levlox_tech (Instagram)</span>
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href="https://instagram.com/levloxtech"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold border border-white/10 transition-all hover:scale-105"
+                >
+                  <InstagramIcon className="w-3.5 h-3.5 text-pink-400" />
+                  <span>@levloxtech</span>
+                </a>
+                <a
+                  href="https://linkedin.com/company/levloxtech"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold border border-white/10 transition-all hover:scale-105"
+                >
+                  <LinkedinIcon className="w-3.5 h-3.5 text-[#388bfd]" />
+                  <span>LinkedIn</span>
+                </a>
+                <a
+                  href="https://facebook.com/levloxtech"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold border border-white/10 transition-all hover:scale-105"
+                >
+                  <FacebookIcon className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Facebook</span>
+                </a>
+              </div>
             </div>
           </div>
 
@@ -165,7 +185,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPolicy }) => {
             <div>
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 text-violet-200 text-[11px] font-mono font-bold tracking-wider mb-2">
                 <Sparkles className="w-3 h-3 text-violet-300" />
-                <span>CHIEF ARCHITECT CONNECT</span>
+                <span>MY ACCOUNT • CHIEF ARCHITECT</span>
               </div>
               <h4 className="text-base font-bold text-white font-sans">
                 Abdul Kalam Azad
