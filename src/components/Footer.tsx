@@ -127,7 +127,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPolicy }) => {
                   href="mailto:sales@levlox.in"
                   className="font-mono text-slate-200 hover:text-white transition-colors"
                 >
-                  sales@levlox.in &bull; levloxtech@gmail.com
+                  sales@levlox.in
                 </a>
               </div>
               <div className="flex items-center gap-2.5">
