@@ -1968,6 +1968,12 @@ export const CompanyHomePage: React.FC = () => {
                     levloxtech@gmail.com
                   </a>
                 </div>
+                <div className="flex items-center gap-2.5">
+                  <Globe className="w-4 h-4 text-violet-600 shrink-0" />
+                  <a href="https://levlox.in" target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-900 hover:text-violet-700 transition-colors">
+                    https://levlox.in
+                  </a>
+                </div>
               </div>
 
               {/* Company & Personal Social Channels */}
@@ -2013,11 +2019,11 @@ export const CompanyHomePage: React.FC = () => {
                   </span>
                   <div className="flex items-center gap-2.5">
                     <a
-                      href="https://instagram.com/abdul_kalam_azad"
+                      href="https://www.instagram.com/levloxacademy"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#E4405F] hover:bg-white hover:border-[#E4405F]/40 transition-all shadow-2xs hover:scale-105 active:scale-95"
-                      title="Abdul Kalam Azad Instagram"
+                      title="Abdul Kalam Azad Instagram (@levloxacademy)"
                     >
                       <InstagramIcon className="w-3.5 h-3.5" />
                     </a>

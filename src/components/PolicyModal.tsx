@@ -42,7 +42,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({ type, onClose }) => {
           {type === 'privacy' && (
             <>
               <p>
-                At <strong>LEVLOX (https://levlox.tech{currentMember.route})</strong>, we take the confidentiality of your career and contact data with utmost seriousness.
+                At <strong>LEVLOX (https://levlox.in{currentMember.route})</strong>, we take the confidentiality of your career and contact data with utmost seriousness.
               </p>
               <h4 className="font-bold uppercase font-mono text-xs mt-3" style={{ color: currentMember.colors.dominant }}>
                 1. Information We Collect
@@ -85,7 +85,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({ type, onClose }) => {
               <div className="p-4 rounded-xl bg-theme-surface-muted border border-theme-border space-y-3 font-mono text-xs">
                 <div className="flex items-center gap-3">
                   <Globe className="w-4 h-4" style={{ color: currentMember.colors.dominant }} />
-                  <span>Website: <a href={`https://levlox.tech${currentMember.route}`} target="_blank" rel="noreferrer" className="underline font-bold" style={{ color: currentMember.colors.dominant }}>https://levlox.tech{currentMember.route}</a></span>
+                  <span>Website: <a href={`https://levlox.in${currentMember.route}`} target="_blank" rel="noreferrer" className="underline font-bold" style={{ color: currentMember.colors.dominant }}>https://levlox.in{currentMember.route}</a></span>
                 </div>
                 <div className="flex items-center gap-3">
                   <Mail className="w-4 h-4" style={{ color: currentMember.colors.dominant }} />

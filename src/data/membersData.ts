@@ -4,6 +4,8 @@ export interface MemberTheme {
   memberName: string;
   memberRole: string;
   memberBio: string;
+  instagramHandle: string;
+  instagramUrl: string;
   badge: string;
   paletteName: string;
   personality: string;
@@ -32,6 +34,8 @@ export const MEMBERS_DATA: Record<string, MemberTheme> = {
     memberName: 'Abdul Kalam Azad',
     memberRole: 'Lead AI Architect & Founder',
     memberBio: 'Transforming senior software engineers and IT professionals into top 5% autonomous systems builders through hands-on industrial automation.',
+    instagramHandle: '@levloxacademy',
+    instagramUrl: 'https://www.instagram.com/levloxacademy',
     badge: 'FLAGSHIP ACCELERATOR • CHIEF ARCHITECT EDITION',
     paletteName: '01. Lavender × Soft Neutrals',
     personality: 'Elegant, creative, futuristic and premium.',
@@ -58,6 +62,8 @@ export const MEMBERS_DATA: Record<string, MemberTheme> = {
     memberName: 'Asmi',
     memberRole: 'Lead Autonomous Systems & AI Architecture Engineer',
     memberBio: 'Specializing in enterprise ReAct workflows, multi-agent swarms, and deterministic tool-calling pipelines for mission-critical deployments.',
+    instagramHandle: '@levlox.asmi',
+    instagramUrl: 'https://www.instagram.com/levlox.asmi',
     badge: 'ASMI EDITION • INDUSTRIAL AI MENTORSHIP',
     paletteName: '02. Berry Wine × Dusty Rose',
     personality: 'Sophisticated, editorial, modern luxury and bold.',
@@ -84,6 +90,8 @@ export const MEMBERS_DATA: Record<string, MemberTheme> = {
     memberName: 'Sathik',
     memberRole: 'Industrial Multi-Agent Systems Specialist',
     memberBio: 'Directing real-world corporate project execution, code review standards, and autonomous pipeline deployments for working professionals.',
+    instagramHandle: '@levlox.sathik',
+    instagramUrl: 'https://www.instagram.com/levlox.sathik',
     badge: 'SATHIK EDITION • INDUSTRIAL MULTI-AGENT TRACK',
     paletteName: '04. Cherry Red × Muted Rose',
     personality: 'Luxurious, confident, distinctive and editorial.',
@@ -110,6 +118,8 @@ export const MEMBERS_DATA: Record<string, MemberTheme> = {
     memberName: 'Hari',
     memberRole: 'Senior Agentic AI Engineer & LLMOps Specialist',
     memberBio: '3+ years building high-throughput Groq LPU streaming inference, multi-agent communication protocols, and sub-100ms enterprise LLMOps.',
+    instagramHandle: '@levlox.hari',
+    instagramUrl: 'https://www.instagram.com/levlox.hari',
     badge: 'HARI EDITION • ENTERPRISE GROQ & MULTI-AGENT TRACK',
     paletteName: '05. Emerald Slate × Cool Steel',
     personality: 'Fast, precise, performance-driven and modern.',
