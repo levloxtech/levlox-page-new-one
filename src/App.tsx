@@ -16,6 +16,7 @@ import { PackageApplication } from './components/PackageApplication';
 import { Footer } from './components/Footer';
 import { PolicyModal } from './components/PolicyModal';
 import { AdminModal } from './components/admin/AdminModal';
+import { CohortMobileNav } from './components/CohortMobileNav';
 import { StudentProjectsPage } from './pages/StudentProjectsPage';
 import { ChatbotChallengePage } from './pages/ChatbotChallengePage';
 import { CompanyHomePage } from './pages/CompanyHomePage';
@@ -31,7 +32,7 @@ const LandingPageContent: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-theme-bg text-theme-typo flex flex-col font-sans transition-colors duration-300">
+    <div className="min-h-screen bg-theme-bg text-theme-typo flex flex-col font-sans transition-colors duration-300 pb-24 md:pb-0">
       {/* SECTION 01 — NAVIGATION BAR */}
       <Navbar
         onBookSlotClick={() => scrollToSection('application-form')}
@@ -82,6 +83,9 @@ const LandingPageContent: React.FC = () => {
       {/* Admin Panel Modal (Triggered by Logo Click in Navbar or Footer, or /admin) */}
       <AdminModal />
 
+      {/* Floating Themed Mobile Bottom Navigation Bar */}
+      <CohortMobileNav />
+
       {/* Floating Discrete Team Edition Switcher */}
       <MemberSwitcher />
     </div>
@@ -112,7 +116,6 @@ export const App: React.FC = () => {
 
           {/* Trainer Cohort Dedicated Pages */}
           <Route path="/asmi" element={<LandingPageContent />} />
-          <Route path="/sudhan" element={<LandingPageContent />} />
           <Route path="/sathik" element={<LandingPageContent />} />
           <Route path="/hari" element={<LandingPageContent />} />
 

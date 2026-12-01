@@ -10,7 +10,7 @@ export const MemberSwitcher: React.FC = () => {
   const membersList = Object.values(MEMBERS_DATA);
 
   return (
-    <aside aria-label="Team editions switcher" className="fixed bottom-5 right-5 z-50">
+    <aside aria-label="Team editions switcher" className="hidden md:block fixed bottom-5 right-5 z-50">
       {/* Expanded Popover */}
       {isOpen && (
         <div className="mb-2 bg-[#141522]/95 text-white backdrop-blur-xl border border-white/15 rounded-2xl p-3 shadow-2xl w-72 animate-fade-in text-xs font-sans">

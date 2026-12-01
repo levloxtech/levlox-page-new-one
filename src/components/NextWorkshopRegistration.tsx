@@ -109,7 +109,7 @@ export const NextWorkshopRegistration: React.FC = () => {
         {/* Section Header: "Next Workshop Live" with green indicator and quote */}
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
           <div className="inline-flex items-center justify-center gap-3 mb-3">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-theme-typo tracking-tight">
+            <h2 className="font-sans text-2xl sm:text-4xl md:text-5xl font-extrabold text-theme-typo tracking-tight leading-tight">
               Next Workshop{' '}
               <span className="text-emerald-500 inline-flex items-center gap-2">
                 Live
@@ -296,7 +296,7 @@ export const NextWorkshopRegistration: React.FC = () => {
                 <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
                   {/* Field 1: Full Name */}
                   <div>
-                    <label className="block text-xs font-mono uppercase tracking-wider text-theme-typo mb-1.5 font-bold">
+                    <label className="block text-xs sm:text-sm font-sans text-theme-typo mb-1.5 font-semibold">
                       Full Name <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
@@ -324,7 +324,7 @@ export const NextWorkshopRegistration: React.FC = () => {
 
                   {/* Field 2: Email */}
                   <div>
-                    <label className="block text-xs font-mono uppercase tracking-wider text-theme-typo mb-1.5 font-bold">
+                    <label className="block text-xs sm:text-sm font-sans text-theme-typo mb-1.5 font-semibold">
                       Email Address <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
@@ -352,7 +352,7 @@ export const NextWorkshopRegistration: React.FC = () => {
 
                   {/* Field 3: Mobile Number */}
                   <div>
-                    <label className="block text-xs font-mono uppercase tracking-wider text-theme-typo mb-1.5 font-bold">
+                    <label className="block text-xs sm:text-sm font-sans text-theme-typo mb-1.5 font-semibold">
                       Mobile Number <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
@@ -380,7 +380,7 @@ export const NextWorkshopRegistration: React.FC = () => {
 
                   {/* Field 4: Role Selection */}
                   <div>
-                    <label className="block text-xs font-mono uppercase tracking-wider text-theme-typo mb-1.5 font-bold">
+                    <label className="block text-xs sm:text-sm font-sans text-theme-typo mb-1.5 font-semibold">
                       Profile Status <span className="text-red-500">*</span>
                     </label>
                     <div className="grid grid-cols-2 gap-3">
@@ -450,7 +450,7 @@ export const NextWorkshopRegistration: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-4 rounded-xl text-white font-bold text-sm tracking-wider uppercase transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-60 hover:opacity-95 active:scale-[0.99] cursor-pointer mt-2"
+                    className="w-full py-4 rounded-xl text-white font-bold text-sm tracking-wide transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-60 hover:opacity-95 active:scale-[0.99] cursor-pointer mt-2"
                     style={{ backgroundColor: currentMember.colors.dominant }}
                   >
                     {isSubmitting ? (

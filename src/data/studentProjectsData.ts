@@ -84,7 +84,7 @@ export const STUDENT_PROJECTS_DATA: StudentProject[] = [
     studentName: 'Abdul Kalam Azad',
     studentRole: 'Lead AI Architect & Program Founder',
     studentAvatar: '/levlox-logo.png',
-    linkedinUrl: 'https://linkedin.com/in/abdul-kalam-azad',
+    linkedinUrl: 'https://www.linkedin.com/in/abdulkalam09/',
     projectTitle: 'Levlox Orchestrator: Multi-Tenant Enterprise Agent Fleet',
     projectCategory: 'Multi-Agent Systems',
     projectSummary:

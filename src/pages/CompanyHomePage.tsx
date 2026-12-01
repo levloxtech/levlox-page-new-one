@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
@@ -15,6 +15,19 @@ import {
   Sparkles,
   ChevronLeft,
   ChevronRight,
+  Home,
+  Layers,
+  Image as ImageIcon,
+  User,
+  Phone,
+  Bot,
+  Video,
+  Globe,
+  Check,
+  FileText,
+  UploadCloud,
+  FileUp,
+  MessageSquare,
 } from 'lucide-react';
 import { PolicyModal } from '../components/PolicyModal';
 import { submitWeb3Form } from '../utils/web3forms';
@@ -272,6 +285,8 @@ export const CompanyHomePage: React.FC = () => {
   const [careerSubmitted, setCareerSubmitted] = useState(false);
   const [careerSubmitting, setCareerSubmitting] = useState(false);
   const [careerError, setCareerError] = useState<string | null>(null);
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [careerData, setCareerData] = useState({
     name: '',
     email: '',
@@ -280,6 +295,18 @@ export const CompanyHomePage: React.FC = () => {
     portfolio: '',
     message: '',
   });
+
+  const handleResumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      if (file.size > 5 * 1024 * 1024) {
+        setCareerError('Resume file size must be less than 5MB.');
+        return;
+      }
+      setCareerError(null);
+      setResumeFile(file);
+    }
+  };
 
   // Contact Form state
   const [contactSubmitted, setContactSubmitted] = useState(false);
@@ -295,26 +322,87 @@ export const CompanyHomePage: React.FC = () => {
   // Proof Video Modal state
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
 
+  // Mobile Bottom Navigation active tab state
+  const [activeNavTab, setActiveNavTab] = useState<'home' | 'services' | 'career' | 'gallery' | 'contact'>('home');
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  const scrollToSection = (id: string) => {
+    setIsMobileMenuOpen(false);
+    if (id === 'top' || id === 'hero') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setActiveNavTab('home');
+      return;
+    }
+    const element = document.getElementById(id);
+    if (element) {
+      const offset = 70;
+      const elementPosition = element.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({
+        top: elementPosition - offset,
+        behavior: 'smooth',
+      });
+      setActiveNavTab(id as any);
+    }
+  };
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      setIsScrolled(scrollY > 15);
+      const contactEl = document.getElementById('contact');
+      const galleryEl = document.getElementById('gallery');
+      const careerEl = document.getElementById('career');
+      const servicesEl = document.getElementById('services');
+
+      const offset = 260;
+      if (contactEl && scrollY >= contactEl.offsetTop - offset) {
+        setActiveNavTab('contact');
+      } else if (galleryEl && scrollY >= galleryEl.offsetTop - offset) {
+        setActiveNavTab('gallery');
+      } else if (careerEl && scrollY >= careerEl.offsetTop - offset) {
+        setActiveNavTab('career');
+      } else if (servicesEl && scrollY >= servicesEl.offsetTop - offset) {
+        setActiveNavTab('services');
+      } else {
+        setActiveNavTab('home');
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   const handleCareerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!resumeFile) {
+      setCareerError('Please attach your resume file (PDF, DOC, or DOCX).');
+      return;
+    }
+
     setCareerSubmitting(true);
     setCareerError(null);
 
-    const result = await submitWeb3Form({
-      subject: `New Career Application: ${careerData.role} - ${careerData.name}`,
-      from_name: 'LevLox Careers Portal',
-      'Candidate Name': careerData.name,
-      'Email Address': careerData.email,
-      'Phone Number': careerData.phone,
-      'Applied Role': careerData.role,
-      'Portfolio / Work Samples': careerData.portfolio || 'Not provided',
-      'Cover Note / Background': careerData.message || 'No additional note provided.',
-    });
+    const formDataToSend = new FormData();
+    formDataToSend.append('subject', `New Career Application: ${careerData.role} - ${careerData.name}`);
+    formDataToSend.append('from_name', 'LevLox Careers Portal');
+    formDataToSend.append('Candidate Name', careerData.name);
+    formDataToSend.append('Email Address', careerData.email);
+    formDataToSend.append('Phone Number', careerData.phone);
+    formDataToSend.append('Applied Role', careerData.role);
+    formDataToSend.append('Portfolio / Work Samples', careerData.portfolio || 'Not provided');
+    formDataToSend.append('Cover Note / Background', careerData.message || 'No additional note provided.');
+    formDataToSend.append('attachment', resumeFile);
+
+    const result = await submitWeb3Form(formDataToSend);
 
     setCareerSubmitting(false);
 
     if (result.success) {
       setCareerSubmitted(true);
+      setResumeFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
       setCareerData({
         name: '',
         email: '',
@@ -356,65 +444,90 @@ export const CompanyHomePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FBFBF9] text-slate-900 font-sans selection:bg-slate-900 selection:text-white">
-      {/* 1. TOP NAVIGATION BAR (Transparent Floating Overlay) */}
-      <header className="absolute top-0 left-0 right-0 z-50 bg-transparent border-none">
-        <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 h-20 sm:h-24 flex items-center justify-between">
-          {/* Left Brand: LevLox Purple Swoosh Logo (Static Display — No Click Operation) */}
+    <div className="min-h-screen bg-[#FBFBF9] text-slate-900 font-sans selection:bg-slate-900 selection:text-white pb-20 md:pb-0">
+      {/* 1. TOP NAVIGATION BAR (Fixed/Sticky with Perfect Vertical Centering) */}
+      <header
+        className={`sticky top-0 left-0 right-0 z-50 transition-all duration-300 ${
+          isScrolled || isMobileMenuOpen
+            ? 'bg-[#FBFBF9]/95 backdrop-blur-xl border-b border-black/[0.06] shadow-xs'
+            : 'bg-[#FBFBF9]/80 backdrop-blur-md border-b border-black/[0.03]'
+        }`}
+      >
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-12 h-16 sm:h-20 flex items-center justify-between">
+          {/* Left Brand: LevLox Purple Swoosh Logo */}
           <div className="flex items-center gap-10">
-            <div className="flex items-center gap-2 select-none cursor-default">
+            <button
+              onClick={() => scrollToSection('top')}
+              className="flex items-center gap-2 select-none cursor-pointer focus:outline-none"
+              title="LevLox Home"
+            >
               <img
-                src="/levlox-purple-swoosh-logo.png"
+                src="/levlox-purple-swoosh-tight.png"
                 alt="LevLox"
-                className="h-8 sm:h-10 w-auto object-contain"
+                className="h-7 sm:h-9 w-auto object-contain"
               />
-            </div>
+            </button>
 
-            {/* Navigation Links: Services, Career, Engineers, Gallery, Contact */}
+            {/* Navigation Links (Desktop) */}
             <nav className="hidden md:flex items-center gap-8 text-xs sm:text-sm font-medium text-slate-800">
-              <a href="#services" className="hover:text-black transition-colors">Services</a>
-              <a href="#career" className="hover:text-black transition-colors">Career</a>
-              <a href="#engineers" className="hover:text-black transition-colors">Engineers</a>
-              <a href="#gallery" className="hover:text-black transition-colors">Gallery</a>
-              <a href="#contact" className="hover:text-black transition-colors">Contact Us</a>
+              <button onClick={() => scrollToSection('services')} className="hover:text-black transition-colors cursor-pointer">Services</button>
+              <button onClick={() => scrollToSection('career')} className="hover:text-black transition-colors cursor-pointer">Career</button>
+              <button onClick={() => scrollToSection('engineers')} className="hover:text-black transition-colors cursor-pointer">Engineers</button>
+              <button onClick={() => scrollToSection('gallery')} className="hover:text-black transition-colors cursor-pointer">Gallery</button>
+              <button onClick={() => scrollToSection('contact')} className="hover:text-black transition-colors cursor-pointer">Contact Us</button>
             </nav>
           </div>
 
-          {/* Right Action CTAs: Try Now with 3,600 Starting Credits (Login removed) */}
-          <div className="flex items-center gap-3">
+          {/* Right Action CTAs: Try Now with 3.6k Starting Credits */}
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <a
               href="https://levloxstudent.com/register"
               target="_blank"
               rel="noopener noreferrer"
               title="Sign up to get the portal with 3,600 starting credits"
-              className="inline-flex items-center gap-2 pl-4 pr-3 py-2 rounded-full bg-black hover:bg-slate-800 text-white text-xs sm:text-sm font-bold tracking-tight transition-all hover:scale-105 active:scale-95 shadow-md group cursor-pointer"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:pl-4 sm:pr-3 py-1.5 sm:py-2 rounded-full bg-black hover:bg-slate-800 text-white text-xs sm:text-sm font-bold tracking-tight shadow-[0_3px_10px_rgba(0,0,0,0.15)] transition-all hover:scale-105 active:scale-95 group cursor-pointer"
             >
               <span>Try Now</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#B7F52B] text-black text-[10px] font-mono font-black tracking-tight">
-                3,600 Credits
+              <span className="px-2 py-0.5 rounded-full bg-[#BEEE44] text-black text-[10px] font-mono font-black tracking-tight">
+                3.6k
               </span>
             </a>
 
             {/* Mobile Hamburger Button */}
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="md:hidden p-2 rounded-xl text-slate-900 hover:text-black transition-colors"
+              className="md:hidden p-2 rounded-xl text-slate-900 hover:text-black transition-colors cursor-pointer flex items-center justify-center"
               aria-label="Toggle navigation"
             >
-              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {isMobileMenuOpen ? <X className="w-6 h-6 stroke-[2.2]" /> : <Menu className="w-6 h-6 stroke-[2.2]" />}
             </button>
           </div>
         </div>
 
         {/* Mobile Dropdown Menu */}
         {isMobileMenuOpen && (
-          <div className="md:hidden bg-[#FBFBF9]/95 backdrop-blur-xl border-b border-black/10 px-5 pt-3 pb-6 space-y-3 animate-fade-in shadow-xl">
-            <nav className="flex flex-col space-y-3 text-sm font-medium text-slate-900">
-              <a href="#services" onClick={() => setIsMobileMenuOpen(false)} className="py-1.5 hover:text-black border-b border-black/5">Services</a>
-              <a href="#career" onClick={() => setIsMobileMenuOpen(false)} className="py-1.5 hover:text-black border-b border-black/5">Career</a>
-              <a href="#engineers" onClick={() => setIsMobileMenuOpen(false)} className="py-1.5 hover:text-black border-b border-black/5">Engineers</a>
-              <a href="#gallery" onClick={() => setIsMobileMenuOpen(false)} className="py-1.5 hover:text-black border-b border-black/5">Gallery</a>
-              <a href="#contact" onClick={() => setIsMobileMenuOpen(false)} className="py-1.5 hover:text-black border-b border-black/5">Contact Us</a>
+          <div className="md:hidden bg-[#FBFBF9]/98 backdrop-blur-2xl border-b border-black/10 px-5 pt-3 pb-6 space-y-3 animate-fade-in shadow-2xl">
+            <nav className="flex flex-col space-y-2 text-sm font-semibold text-slate-900">
+              <button onClick={() => scrollToSection('services')} className="py-2.5 text-left hover:text-black border-b border-black/5 flex items-center justify-between cursor-pointer">
+                <span>Services</span>
+                <span className="text-xs text-slate-400">&rarr;</span>
+              </button>
+              <button onClick={() => scrollToSection('career')} className="py-2.5 text-left hover:text-black border-b border-black/5 flex items-center justify-between cursor-pointer">
+                <span>Career</span>
+                <span className="text-xs text-slate-400">&rarr;</span>
+              </button>
+              <button onClick={() => scrollToSection('engineers')} className="py-2.5 text-left hover:text-black border-b border-black/5 flex items-center justify-between cursor-pointer">
+                <span>Engineers</span>
+                <span className="text-xs text-slate-400">&rarr;</span>
+              </button>
+              <button onClick={() => scrollToSection('gallery')} className="py-2.5 text-left hover:text-black border-b border-black/5 flex items-center justify-between cursor-pointer">
+                <span>Gallery</span>
+                <span className="text-xs text-slate-400">&rarr;</span>
+              </button>
+              <button onClick={() => scrollToSection('contact')} className="py-2.5 text-left hover:text-black border-b border-black/5 flex items-center justify-between cursor-pointer">
+                <span>Contact Us</span>
+                <span className="text-xs text-slate-400">&rarr;</span>
+              </button>
             </nav>
             <div className="pt-2">
               <a
@@ -422,11 +535,11 @@ export const CompanyHomePage: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="w-full py-2.5 flex items-center justify-center gap-2 rounded-full bg-black text-white text-xs font-bold shadow-md"
+                className="w-full py-2.5 flex items-center justify-center gap-2 rounded-full bg-black text-white text-xs font-bold shadow-md hover:bg-slate-800 transition-all cursor-pointer"
               >
                 <span>Try Now</span>
-                <span className="px-2 py-0.5 rounded-full bg-[#B7F52B] text-black text-[10px] font-mono font-black">
-                  3,600 Credits
+                <span className="px-2 py-0.5 rounded-full bg-[#BEEE44] text-black text-[10px] font-mono font-black">
+                  3.6k Credits
                 </span>
               </a>
             </div>
@@ -434,237 +547,279 @@ export const CompanyHomePage: React.FC = () => {
         )}
       </header>
 
-      {/* 2. HERO SECTION — EXACT RECREATION OF UPLOADED DESIGN WITH BACKGROUND.PNG */}
+      {/* 2. HERO SECTION — EXACT RECREATION OF REFERENCE DESIGN WITH BACKGROUND.PNG */}
       <section
-        className="relative overflow-hidden bg-[#F4F4F2] bg-cover bg-center bg-no-repeat pt-28 pb-12 sm:pt-36 sm:pb-16 flex flex-col justify-between min-h-screen select-none"
+        id="hero"
+        className="relative overflow-hidden bg-[#FBFBF9] bg-cover bg-center bg-no-repeat pt-12 sm:pt-20 pb-6 sm:pb-8 flex flex-col justify-between min-h-[calc(100dvh-4rem)] select-none"
         style={{ backgroundImage: `url('/background.png')` }}
       >
         {/* Subtle top vignette for crystal clear text readability */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#F4F4F2]/50 via-transparent to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#FBFBF9]/70 via-transparent to-transparent pointer-events-none" />
 
-        {/* Center Content: Headline + Subtitle + CTA */}
-        <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 text-center pt-4 sm:pt-6">
+        {/* Center Content: Headline + Subtitle + Action CTAs */}
+        <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 text-center pt-3 sm:pt-4">
           {/* Main Headline (Enhanced for Phone & Desktop Impact) */}
-          <h1 className="text-[38px] min-[390px]:text-[44px] sm:text-6xl md:text-7xl lg:text-[88px] font-black text-slate-950 tracking-[-0.03em] leading-[1.08] sm:leading-[1.05] max-w-4xl mx-auto drop-shadow-2xs">
+          <h1 className="text-[34px] min-[390px]:text-[40px] sm:text-6xl md:text-7xl lg:text-[88px] font-black text-slate-950 tracking-[-0.035em] leading-[1.08] sm:leading-[1.05] max-w-4xl mx-auto drop-shadow-2xs">
             Bold Ideas That <br />
-            Start With Vision.
+            Start With Vision<span className="text-[#BEEE44]">.</span>
           </h1>
 
-          {/* Electric Contact Spark between the Robot Hand & Human Hand */}
-          <div className="relative w-full h-12 mt-4 sm:mt-6 pointer-events-none flex items-center justify-center">
-            <span className="relative flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-white shadow-[0_0_12px_rgba(255,255,255,0.9)]" />
-            </span>
+          {/* Refined Subtitle */}
+          <p className="mt-3.5 sm:mt-5 text-xs min-[390px]:text-sm sm:text-base md:text-lg text-slate-600 max-w-xl mx-auto font-normal leading-relaxed px-4">
+            Engineering production-ready Agentic AI systems, autonomous workflows, and enterprise intelligence.
+          </p>
+
+          {/* Primary & Secondary Action CTAs */}
+          <div className="mt-5 sm:mt-7 flex flex-row items-center justify-center gap-2.5 sm:gap-3.5 max-w-sm sm:max-w-md mx-auto px-4">
+            <a
+              href="#services"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 sm:px-7 py-3 rounded-full bg-slate-950 text-white text-xs sm:text-sm font-bold tracking-tight shadow-md hover:bg-slate-800 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            >
+              <span>Explore Services</span>
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white/80" />
+            </a>
+            <a
+              href="https://levloxstudent.com/register"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 sm:px-6 py-3 rounded-full bg-white text-slate-900 border border-slate-200/90 text-xs sm:text-sm font-bold shadow-xs hover:shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            >
+              <span>Student Portal</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-[#BEEE44] text-black text-[10px] font-mono font-black">
+                3.6k
+              </span>
+            </a>
           </div>
         </div>
 
-        {/* Bottom Strip: Infinite Auto-Scrolling Tech Stack Marquee */}
-        <div className="relative z-10 w-full mt-10 sm:mt-20 pt-2 pb-2 overflow-hidden select-none">
-          {/* Infinite Marquee Track with gradient edge masks */}
-          <div className="relative w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] [-webkit-mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
-            <div className="animate-marquee-track flex items-center gap-3.5 sm:gap-6 py-2">
-              {[...TECH_STACK_ITEMS, ...TECH_STACK_ITEMS].map((tech, idx) => {
-                const IconComponent = tech.icon;
-                return (
-                  <div
-                    key={idx}
-                    className="flex items-center gap-2.5 px-4 sm:px-4.5 py-2.5 sm:py-2 rounded-full bg-white/95 hover:bg-white backdrop-blur-md border border-slate-200/90 hover:border-violet-300 shadow-xs hover:shadow-md transition-all duration-300 shrink-0 group cursor-default"
-                  >
-                    <IconComponent className="w-5 h-5 sm:w-4 sm:h-4 shrink-0 transition-transform group-hover:scale-110" />
-                    <span className="font-bold text-sm sm:text-sm text-slate-900 tracking-tight whitespace-nowrap">
-                      {tech.name}
-                    </span>
-                    <span className="text-[10px] sm:text-[9px] font-mono font-semibold text-slate-500 uppercase tracking-wider bg-slate-100 group-hover:bg-violet-50 group-hover:text-violet-700 px-2 py-0.5 rounded-full whitespace-nowrap hidden sm:inline-block transition-colors">
-                      {tech.role}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        {/* Spacer to let the hands artwork breath naturally in the viewport */}
+        <div className="relative z-10 w-full h-8 sm:h-12 pointer-events-none" />
       </section>
 
+      {/* 2.5 INFINITE TECH STACK MARQUEE STRIP (Placed between Hero & Services for Seamless Flow) */}
+      <div className="relative z-10 w-full py-4 sm:py-6 overflow-hidden select-none bg-[#F4F4F2] border-b border-slate-300/80">
+        {/* Infinite Marquee Track with gradient edge masks */}
+        <div className="relative w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] [-webkit-mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+          <div className="animate-marquee-track flex items-center gap-3 sm:gap-6 py-2">
+            {[...TECH_STACK_ITEMS, ...TECH_STACK_ITEMS].map((tech, idx) => {
+              const IconComponent = tech.icon;
+              return (
+                <div
+                  key={idx}
+                  className="flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-4.5 py-2 sm:py-2 rounded-full bg-white/95 hover:bg-white backdrop-blur-md border border-slate-200/90 hover:border-violet-300 shadow-2xs hover:shadow-md transition-all duration-300 shrink-0 group cursor-default"
+                >
+                  <IconComponent className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
+                  <span className="font-bold text-xs sm:text-sm text-slate-900 tracking-tight whitespace-nowrap">
+                    {tech.name}
+                  </span>
+                  <span className="text-[9px] font-mono font-semibold text-slate-500 uppercase tracking-wider bg-slate-100 group-hover:bg-violet-50 group-hover:text-violet-700 px-2 py-0.5 rounded-full whitespace-nowrap hidden sm:inline-block transition-colors">
+                    {tech.role}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
       {/* 3. TWO CORE FLAGSHIP SERVICES (45-Day Agentic AI Training & Student Portal Python/ML/SQL) */}
-      <section id="services" className="py-24 sm:py-28 bg-[#ECECEC] border-y border-slate-300/80">
+      <section id="services" className="py-20 sm:py-28 bg-[#FBFBF9] border-y border-slate-200/80">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* Section Header */}
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-900 bg-white px-3.5 py-1.5 rounded-full border border-slate-300 shadow-xs">
+          <div className="text-center max-w-3xl mx-auto mb-14 sm:mb-16">
+            <span className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-widest text-violet-900 bg-violet-100/70 px-4 py-1.5 rounded-full border border-violet-200/80 shadow-2xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-violet-600 animate-pulse" />
               CORE SERVICES
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black text-slate-950 mt-3 tracking-tight">
-              Two Flagship Services. One Complete Path.
+            <h2 className="text-3xl sm:text-5xl font-black text-slate-950 mt-3.5 tracking-tight">
+              Two Flagship Services. <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-700 via-indigo-700 to-slate-900">One Complete Path.</span>
             </h2>
-            <p className="text-sm sm:text-base text-slate-600 mt-2 max-w-xl mx-auto">
+            <p className="text-sm sm:text-base text-slate-600 mt-2.5 max-w-xl mx-auto font-normal leading-relaxed">
               Choose between live hands-on cohort acceleration or full portal access to our core engineering repositories.
             </p>
           </div>
 
-          {/* 2-Column Aesthetic Cards (Exact Porsche 911 GT3 RS Reference Proportions) */}
+          {/* 2-Column Aesthetic Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 max-w-5xl mx-auto">
             {/* SERVICE 1: 45-DAY AGENTIC AI TRAINING */}
-            <div className="bg-white rounded-[32px] border border-slate-200/90 p-5 sm:p-6 shadow-[0_25px_60px_rgba(0,0,0,0.08)] hover:shadow-[0_35px_80px_rgba(0,0,0,0.14)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
+            <div className="bg-white rounded-[32px] border border-slate-200/90 p-5 sm:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.06)] hover:shadow-[0_30px_70px_rgba(124,58,237,0.14)] hover:border-violet-300 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
               <div>
-                {/* Media Showcase: High-Contrast Inset Frame */}
-                <div className="rounded-[22px] overflow-hidden aspect-[4/3] bg-slate-950 border border-slate-900 mb-4 relative group">
+                {/* Media Showcase: Official LevLox Engineering Team Frame */}
+                <div className="rounded-[22px] overflow-hidden aspect-[16/10] bg-slate-950 border border-slate-200/80 mb-5 relative group">
                   <img
-                    src="/p1.png"
-                    alt="Agentic AI Engineering 45-Day Training"
-                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                    src="/levlox-team.png"
+                    alt="LevLox AI Engineering Team — 45-Day Live Cohort Mentors"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent pointer-events-none"></div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent pointer-events-none"></div>
                   <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-[11px] font-mono">
-                    <span className="bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20">
-                      FLAGSHIP COHORT
+                    <span className="bg-slate-950/75 backdrop-blur-md px-3 py-1 rounded-full border border-white/20 font-bold tracking-tight">
+                      THE LEVLOX TEAM
                     </span>
-                    <span className="text-emerald-400 font-bold flex items-center gap-1.5 bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20">
+                    <span className="text-emerald-300 font-bold flex items-center gap-1.5 bg-slate-950/75 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                       45 DAYS LIVE
                     </span>
                   </div>
                 </div>
 
-                {/* Micro Specification Badges (Porsche-Card Style) */}
-                <div className="flex items-center gap-1.5 mb-3 flex-wrap">
-                  <span className="px-3 py-1 rounded-full bg-[#ECEEED] text-[11px] font-semibold text-slate-800 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
+                {/* Micro Specification Badges */}
+                <div className="flex items-center gap-2 mb-3.5 flex-wrap">
+                  <span className="px-3 py-1 rounded-full bg-violet-50 text-violet-800 border border-violet-200/90 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                    <span className="w-1.5 h-1.5 rounded-full bg-violet-600"></span>
                     <span>45-Day Cohort</span>
                   </span>
-                  <span className="px-3 py-1 rounded-full bg-[#ECEEED] text-[11px] font-semibold text-slate-800 flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-slate-700" />
+                  <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/90 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                    <Clock className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Daily Live Sprints</span>
                   </span>
-                  <span className="px-3 py-1 rounded-full bg-[#ECEEED] text-[11px] font-semibold text-slate-800 flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-slate-700" />
+                  <span className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200/90 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
                     <span>Multi-Agent Swarms</span>
                   </span>
                 </div>
 
                 {/* Title & Subtitle Hierarchy */}
-                <h3 className="text-2xl sm:text-[28px] font-black text-slate-950 tracking-tight leading-none">
+                <h3 className="text-2xl sm:text-[28px] font-black text-slate-950 tracking-tight leading-tight">
                   Training on Agentic AI
                 </h3>
-                <h4 className="text-lg sm:text-xl font-bold text-[#94A3B8] tracking-tight mt-1 leading-tight">
-                  45-Day Industrial Accelerator
-                </h4>
+                <div className="inline-flex items-center gap-2 mt-1.5 px-3 py-1 rounded-full bg-violet-100/80 text-violet-800 text-xs font-extrabold tracking-tight border border-violet-200/70">
+                  <span className="w-1.5 h-1.5 rounded-full bg-violet-600 animate-pulse"></span>
+                  <span>45-Day Industrial Accelerator</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#BEEE44]"></span>
+                </div>
 
                 {/* Description */}
-                <p className="text-xs sm:text-[13px] text-slate-500 leading-relaxed pt-3 font-normal">
-                  45-day live accelerator to build autonomous ReAct swarms, LangGraph state machines, and Groq LLMOps with architect-audited PRs.
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-3 font-medium">
+                  45-day live industrial cohort led directly by Levlox founders. Build autonomous ReAct swarms, LangGraph state machines, and Groq LLMOps with architect-audited PRs.
                 </p>
 
                 {/* Clean Porsche-Style Spec Telemetry Strip */}
-                <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
-                  <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="text-xs font-black text-slate-900">45 Days</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">Live Sprints</div>
+                <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2.5 text-center">
+                  <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/90 hover:border-violet-300 hover:bg-white hover:shadow-xs transition-all">
+                    <div className="text-sm sm:text-base font-black text-slate-950">45 Days</div>
+                    <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Live Sprints</div>
                   </div>
-                  <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="text-xs font-black text-slate-900">LangGraph</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">ReAct Swarms</div>
+                  <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/90 hover:border-violet-300 hover:bg-white hover:shadow-xs transition-all">
+                    <div className="text-sm sm:text-base font-black text-slate-950">LangGraph</div>
+                    <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">ReAct Swarms</div>
                   </div>
-                  <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="text-xs font-black text-slate-900">Audited PRs</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">Architect Reviews</div>
+                  <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/90 hover:border-violet-300 hover:bg-white hover:shadow-xs transition-all">
+                    <div className="text-sm sm:text-base font-black text-slate-950">Audited PRs</div>
+                    <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Architect Reviews</div>
                   </div>
                 </div>
               </div>
 
-              {/* Action Button: Short & Perfect */}
+              {/* Action Button: Contact Us to Enroll */}
               <div className="mt-6 pt-4 border-t border-slate-100">
-                <a
-                  href="https://levloxstudent.com/register"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-black hover:bg-slate-800 text-white font-bold text-xs sm:text-sm tracking-tight transition-all shadow-md hover:scale-[1.01] active:scale-95 group/btn cursor-pointer"
+                <button
+                  onClick={() => scrollToSection('contact')}
+                  className="w-full inline-flex items-center justify-between py-3.5 px-6 rounded-full bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-bold text-xs sm:text-sm tracking-tight transition-all duration-300 shadow-[0_8px_20px_rgba(124,58,237,0.35)] hover:shadow-[0_12px_28px_rgba(124,58,237,0.5)] hover:scale-[1.01] active:scale-98 group/btn cursor-pointer border border-violet-400/30"
                 >
-                  <span>Get Portal Access</span>
-                  <ArrowUpRight className="w-4 h-4 text-slate-300 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
-                </a>
+                  <span className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Contact Us to Enroll</span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#BEEE44] text-black text-[10px] font-mono font-black tracking-tight">
+                      Agentic AI
+                    </span>
+                    <ArrowUpRight className="w-4 h-4 text-white group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                  </span>
+                </button>
               </div>
             </div>
 
             {/* SERVICE 2: PORTAL ACCESS (PYTHON, ML, SQL) */}
-            <div className="bg-white rounded-[32px] border border-slate-200/90 p-5 sm:p-6 shadow-[0_25px_60px_rgba(0,0,0,0.08)] hover:shadow-[0_35px_80px_rgba(0,0,0,0.14)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
+            <div className="bg-white rounded-[32px] border border-slate-200/90 p-5 sm:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.06)] hover:shadow-[0_30px_70px_rgba(59,130,246,0.14)] hover:border-blue-300 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
               <div>
                 {/* Media Showcase: High-Contrast Inset Frame */}
-                <div className="rounded-[22px] overflow-hidden aspect-[4/3] bg-slate-950 border border-slate-900 mb-4 relative group">
+                <div className="rounded-[22px] overflow-hidden aspect-[16/10] bg-slate-950 border border-slate-200/80 mb-5 relative group">
                   <img
                     src="/portal.png"
                     alt="Student Learning Portal: Python, ML, SQL"
-                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent pointer-events-none"></div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent pointer-events-none"></div>
                   <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-[11px] font-mono">
-                    <span className="bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20">
+                    <span className="bg-slate-950/75 backdrop-blur-md px-3 py-1 rounded-full border border-white/20 font-bold tracking-tight">
                       STUDENT REPOSITORY
                     </span>
-                    <span className="text-blue-400 font-bold flex items-center gap-1.5 bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20">
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                    <span className="text-blue-300 font-bold flex items-center gap-1.5 bg-slate-950/75 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
                       LIFETIME ACCESS
                     </span>
                   </div>
                 </div>
 
-                {/* Micro Specification Badges (Porsche-Card Style) */}
-                <div className="flex items-center gap-1.5 mb-3 flex-wrap">
-                  <span className="px-3 py-1 rounded-full bg-[#ECEEED] text-[11px] font-semibold text-slate-800 flex items-center gap-1.5">
+                {/* Micro Specification Badges */}
+                <div className="flex items-center gap-2 mb-3.5 flex-wrap">
+                  <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200/90 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
                     <span>Portal Access</span>
                   </span>
-                  <span className="px-3 py-1 rounded-full bg-[#ECEEED] text-[11px] font-semibold text-slate-800">
+                  <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/90 text-xs font-bold shadow-2xs">
                     Python 3.11+
                   </span>
-                  <span className="px-3 py-1 rounded-full bg-[#ECEEED] text-[11px] font-semibold text-slate-800">
+                  <span className="px-3 py-1 rounded-full bg-violet-50 text-violet-800 border border-violet-200/90 text-xs font-bold shadow-2xs">
                     Machine Learning
                   </span>
-                  <span className="px-3 py-1 rounded-full bg-[#ECEEED] text-[11px] font-semibold text-slate-800">
+                  <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200/90 text-xs font-bold shadow-2xs">
                     Production SQL
                   </span>
                 </div>
 
                 {/* Title & Subtitle Hierarchy */}
-                <h3 className="text-2xl sm:text-[28px] font-black text-slate-950 tracking-tight leading-none">
+                <h3 className="text-2xl sm:text-[28px] font-black text-slate-950 tracking-tight leading-tight">
                   Portal Access &bull; Python, ML, SQL
                 </h3>
-                <h4 className="text-lg sm:text-xl font-bold text-[#94A3B8] tracking-tight mt-1 leading-tight">
-                  Interactive Course Workspace
-                </h4>
+                <div className="inline-flex items-center gap-2 mt-1.5 px-3 py-1 rounded-full bg-blue-100/80 text-blue-800 text-xs font-extrabold tracking-tight border border-blue-200/70">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
+                  <span>Interactive Course Workspace</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#BEEE44]"></span>
+                </div>
 
                 {/* Description */}
-                <p className="text-xs sm:text-[13px] text-slate-500 leading-relaxed pt-3 font-normal">
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-3 font-medium">
                   Full portal access to modular courses in Python 3.11, Machine Learning, and Production SQL for enterprise vector pipelines.
                 </p>
 
                 {/* Clean Porsche-Style Spec Telemetry Strip */}
-                <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
-                  <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="text-xs font-black text-slate-900">Python 3.11</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">AsyncIO &amp; Schemas</div>
+                <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2.5 text-center">
+                  <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/90 hover:border-blue-300 hover:bg-white hover:shadow-xs transition-all">
+                    <div className="text-sm sm:text-base font-black text-slate-950">Python 3.11</div>
+                    <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">AsyncIO &amp; Schemas</div>
                   </div>
-                  <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="text-xs font-black text-slate-900">Machine Learning</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">Pipelines &amp; vLLM</div>
+                  <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/90 hover:border-blue-300 hover:bg-white hover:shadow-xs transition-all">
+                    <div className="text-sm sm:text-base font-black text-slate-950">Machine Learning</div>
+                    <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Pipelines &amp; vLLM</div>
                   </div>
-                  <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="text-xs font-black text-slate-900">Production SQL</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">pgvector &amp; Queries</div>
+                  <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/90 hover:border-blue-300 hover:bg-white hover:shadow-xs transition-all">
+                    <div className="text-sm sm:text-base font-black text-slate-950">Production SQL</div>
+                    <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">pgvector &amp; Queries</div>
                   </div>
                 </div>
               </div>
 
-              {/* Action Button: Short & Perfect */}
+              {/* Action Button: Luminous Modern Brand CTA */}
               <div className="mt-6 pt-4 border-t border-slate-100">
                 <a
                   href="https://levloxstudent.com/register"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-black hover:bg-slate-800 text-white font-bold text-xs sm:text-sm tracking-tight transition-all shadow-md hover:scale-[1.01] active:scale-95 group/btn cursor-pointer"
+                  className="w-full inline-flex items-center justify-between py-3.5 px-6 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-bold text-xs sm:text-sm tracking-tight transition-all duration-300 shadow-[0_8px_20px_rgba(37,99,235,0.35)] hover:shadow-[0_12px_28px_rgba(37,99,235,0.5)] hover:scale-[1.01] active:scale-98 group/btn cursor-pointer border border-blue-400/30"
                 >
-                  <span>Get Portal Access</span>
-                  <ArrowUpRight className="w-4 h-4 text-slate-300 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                  <span className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                    <span>Enter Student Portal</span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-full bg-[#BEEE44] text-black text-[10px] font-mono font-black">
+                      3.6k Credits
+                    </span>
+                    <ArrowUpRight className="w-4 h-4 text-white group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                  </span>
                 </a>
               </div>
             </div>
@@ -673,103 +828,167 @@ export const CompanyHomePage: React.FC = () => {
       </section>
 
       {/* 4. CAREER SECTION — APPLICATION FORM FOR 3 ROLES */}
-      <section id="career" className="py-20 sm:py-24 bg-white border-b border-slate-200">
+      <section id="career" className="py-20 sm:py-28 bg-[#FBFBF9] border-b border-slate-200/80">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-12">
-            <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-900 bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-300">
-              WE ARE HIRING
+          <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
+            <span className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-widest text-violet-900 bg-violet-100/70 px-4 py-1.5 rounded-full border border-violet-200/80 shadow-2xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-violet-600 animate-pulse"></span>
+              CAREERS AT LEVLOX
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black text-slate-950 mt-3 tracking-tight">
-              Join the Levlox Engineering &amp; Creative Team.
+            <h2 className="text-3xl sm:text-5xl font-black text-slate-950 mt-3.5 tracking-tight">
+              Join the Levlox <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600">Engineering &amp; Creative Team.</span>
             </h2>
+            <p className="text-xs sm:text-sm text-slate-600 mt-2.5 max-w-xl mx-auto font-normal leading-relaxed">
+              We are expanding our core team. Select your role below and submit your candidate profile directly to our founders.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start max-w-6xl mx-auto">
-            {/* Left Column: Open Roles (Clean & Minimal with No Descriptions) */}
-            <div className="lg:col-span-5 space-y-3">
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                SELECT A ROLE TO APPLY
-              </span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start max-w-6xl mx-auto">
+            {/* Left Column: Interactive Open Roles */}
+            <div className="lg:col-span-5 space-y-3.5">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500">
+                  Select a Position to Apply
+                </span>
+                <span className="text-[10px] font-mono font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
+                  ● 3 Active Openings
+                </span>
+              </div>
 
               {/* Role 1: Digital marketing & copywriting specialist */}
               <div
                 onClick={() => setCareerData({ ...careerData, role: 'Digital marketing & copywriting specialist' })}
-                className={`p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer ${
+                className={`p-4 sm:p-5 rounded-2xl border transition-all duration-300 cursor-pointer group ${
                   careerData.role === 'Digital marketing & copywriting specialist'
-                    ? 'bg-black text-white border-black shadow-lg scale-[1.01]'
-                    : 'bg-[#FBFBF9] border-slate-200/90 text-slate-900 hover:border-slate-400'
+                    ? 'bg-white border-2 border-violet-600 shadow-[0_12px_30px_rgba(124,58,237,0.12)] ring-4 ring-violet-500/10 scale-[1.01]'
+                    : 'bg-white/80 hover:bg-white border-slate-200/90 hover:border-slate-300 text-slate-800 shadow-2xs hover:shadow-sm'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full ${
-                    careerData.role === 'Digital marketing & copywriting specialist' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-800'
+                    careerData.role === 'Digital marketing & copywriting specialist'
+                      ? 'bg-violet-100 text-violet-800 border border-violet-200'
+                      : 'bg-slate-100 text-slate-700'
                   }`}>
                     GROWTH &amp; CONTENT
                   </span>
-                  <span className="text-xs font-semibold">Full-Time / Hybrid</span>
+                  {careerData.role === 'Digital marketing & copywriting specialist' ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-violet-600 text-white text-[10px] font-bold shadow-xs">
+                      <Check className="w-3 h-3 stroke-[2.5]" />
+                      Selected
+                    </span>
+                  ) : (
+                    <span className="text-xs font-semibold text-slate-400 group-hover:text-slate-600">
+                      Full-Time / Hybrid
+                    </span>
+                  )}
                 </div>
-                <h4 className="font-extrabold text-base mt-2.5">
-                  Digital marketing &amp; copywriting specialist
+                <h4 className="font-extrabold text-base sm:text-lg text-slate-950 mt-2.5 flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span>Digital marketing &amp; copywriting specialist</span>
                 </h4>
+                {careerData.role === 'Digital marketing & copywriting specialist' && (
+                  <p className="text-xs text-slate-500 mt-1 font-medium">
+                    Full-Time &bull; Hybrid Bangalore &bull; Immediate Joining
+                  </p>
+                )}
               </div>
 
               {/* Role 2: AI Engineer */}
               <div
                 onClick={() => setCareerData({ ...careerData, role: 'AI Engineer' })}
-                className={`p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer ${
+                className={`p-4 sm:p-5 rounded-2xl border transition-all duration-300 cursor-pointer group ${
                   careerData.role === 'AI Engineer'
-                    ? 'bg-black text-white border-black shadow-lg scale-[1.01]'
-                    : 'bg-[#FBFBF9] border-slate-200/90 text-slate-900 hover:border-slate-400'
+                    ? 'bg-white border-2 border-violet-600 shadow-[0_12px_30px_rgba(124,58,237,0.12)] ring-4 ring-violet-500/10 scale-[1.01]'
+                    : 'bg-white/80 hover:bg-white border-slate-200/90 hover:border-slate-300 text-slate-800 shadow-2xs hover:shadow-sm'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full ${
-                    careerData.role === 'AI Engineer' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-800'
+                    careerData.role === 'AI Engineer'
+                      ? 'bg-violet-100 text-violet-800 border border-violet-200'
+                      : 'bg-slate-100 text-slate-700'
                   }`}>
                     CORE SYSTEMS
                   </span>
-                  <span className="text-xs font-semibold">Full-Time / Remote</span>
+                  {careerData.role === 'AI Engineer' ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-violet-600 text-white text-[10px] font-bold shadow-xs">
+                      <Check className="w-3 h-3 stroke-[2.5]" />
+                      Selected
+                    </span>
+                  ) : (
+                    <span className="text-xs font-semibold text-slate-400 group-hover:text-slate-600">
+                      Full-Time / Remote
+                    </span>
+                  )}
                 </div>
-                <h4 className="font-extrabold text-base mt-2.5">
-                  AI Engineer
+                <h4 className="font-extrabold text-base sm:text-lg text-slate-950 mt-2.5 flex items-center gap-2">
+                  <Bot className="w-4 h-4 text-violet-600 shrink-0" />
+                  <span>AI Engineer</span>
                 </h4>
+                {careerData.role === 'AI Engineer' && (
+                  <p className="text-xs text-slate-500 mt-1 font-medium">
+                    Full-Time &bull; 100% Remote &bull; LangGraph, Swarms &amp; vLLM
+                  </p>
+                )}
               </div>
 
               {/* Role 3: Video editor */}
               <div
                 onClick={() => setCareerData({ ...careerData, role: 'Video editor' })}
-                className={`p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer ${
+                className={`p-4 sm:p-5 rounded-2xl border transition-all duration-300 cursor-pointer group ${
                   careerData.role === 'Video editor'
-                    ? 'bg-black text-white border-black shadow-lg scale-[1.01]'
-                    : 'bg-[#FBFBF9] border-slate-200/90 text-slate-900 hover:border-slate-400'
+                    ? 'bg-white border-2 border-violet-600 shadow-[0_12px_30px_rgba(124,58,237,0.12)] ring-4 ring-violet-500/10 scale-[1.01]'
+                    : 'bg-white/80 hover:bg-white border-slate-200/90 hover:border-slate-300 text-slate-800 shadow-2xs hover:shadow-sm'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full ${
-                    careerData.role === 'Video editor' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-800'
+                    careerData.role === 'Video editor'
+                      ? 'bg-violet-100 text-violet-800 border border-violet-200'
+                      : 'bg-slate-100 text-slate-700'
                   }`}>
                     CREATIVE STUDIO
                   </span>
-                  <span className="text-xs font-semibold">Full-Time / Project</span>
+                  {careerData.role === 'Video editor' ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-violet-600 text-white text-[10px] font-bold shadow-xs">
+                      <Check className="w-3 h-3 stroke-[2.5]" />
+                      Selected
+                    </span>
+                  ) : (
+                    <span className="text-xs font-semibold text-slate-400 group-hover:text-slate-600">
+                      Full-Time / Project
+                    </span>
+                  )}
                 </div>
-                <h4 className="font-extrabold text-base mt-2.5">
-                  Video editor
+                <h4 className="font-extrabold text-base sm:text-lg text-slate-950 mt-2.5 flex items-center gap-2">
+                  <Video className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>Video editor</span>
                 </h4>
+                {careerData.role === 'Video editor' && (
+                  <p className="text-xs text-slate-500 mt-1 font-medium">
+                    Full-Time / Contract &bull; Motion Graphics &bull; Premiere / After Effects
+                  </p>
+                )}
               </div>
             </div>
 
-            {/* Right Column: Direct Application Form */}
-            <div className="lg:col-span-7 bg-[#FBFBF9] rounded-[32px] border border-slate-200/90 p-7 sm:p-9 shadow-md">
-              <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-200">
+            {/* Right Column: Refined Application Form */}
+            <div className="lg:col-span-7 bg-white rounded-[28px] sm:rounded-[36px] border border-slate-200/90 p-5 sm:p-8 lg:p-9 shadow-[0_20px_50px_rgba(0,0,0,0.05)]">
+              <div className="flex items-start justify-between mb-6 pb-4 border-b border-slate-100">
                 <div>
-                  <h3 className="font-black text-xl text-slate-950">
+                  <h3 className="font-black text-xl sm:text-2xl text-slate-950 tracking-tight">
                     Submit Candidate Application
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Submissions are routed directly to <span className="font-mono text-slate-800">levloxtech@gmail.com</span>
-                  </p>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-violet-50 border border-violet-200/70 text-violet-900 text-xs font-bold mt-2 shadow-2xs">
+                    <span className="w-2 h-2 rounded-full bg-violet-600 animate-pulse"></span>
+                    <span>Applying for:</span>
+                    <span className="text-violet-700 underline font-extrabold">{careerData.role}</span>
+                  </div>
                 </div>
-                <Briefcase className="w-5 h-5 text-slate-800" />
+                <div className="p-2.5 rounded-2xl bg-violet-50 text-violet-700 border border-violet-100 hidden sm:block">
+                  <Briefcase className="w-5 h-5" />
+                </div>
               </div>
 
               {careerSubmitted ? (
@@ -777,11 +996,11 @@ export const CompanyHomePage: React.FC = () => {
                   <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
                   <h4 className="font-black text-lg text-emerald-950">Application Dispatched Successfully</h4>
                   <p className="text-xs text-emerald-800 max-w-md mx-auto leading-relaxed">
-                    Your details have been pre-filled into your email client directed to <strong>levloxtech@gmail.com</strong>. Our engineering and talent acquisition team will review your portfolio and reply within 24 hours.
+                    Your details have been submitted directly to <strong>levloxtech@gmail.com</strong>. Our engineering and talent acquisition team will review your portfolio and reply within 24 hours.
                   </p>
                   <button
                     onClick={() => setCareerSubmitted(false)}
-                    className="mt-3 px-5 py-2 rounded-full bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 transition-colors"
+                    className="mt-3 px-6 py-2.5 rounded-full bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 transition-colors shadow-xs"
                   >
                     Submit Another Application
                   </button>
@@ -791,84 +1010,172 @@ export const CompanyHomePage: React.FC = () => {
                   {/* Full Name & Email */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-800 mb-1">Full Name *</label>
-                      <input
-                        type="text"
-                        value={careerData.name}
-                        onChange={(e) => setCareerData({ ...careerData, name: e.target.value })}
-                        placeholder="John Doe"
-                        required
-                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-xs text-slate-900 focus:outline-none focus:border-black font-medium"
-                      />
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">Full Name *</label>
+                      <div className="relative">
+                        <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={careerData.name}
+                          onChange={(e) => setCareerData({ ...careerData, name: e.target.value })}
+                          placeholder="Your Full Name"
+                          required
+                          className="w-full pl-10 pr-4 py-3 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200/90 focus:border-violet-600 focus:ring-4 focus:ring-violet-500/10 rounded-2xl text-xs sm:text-sm text-slate-900 transition-all font-medium placeholder:text-slate-400 focus:outline-none"
+                        />
+                      </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-800 mb-1">Email ID *</label>
-                      <input
-                        type="email"
-                        value={careerData.email}
-                        onChange={(e) => setCareerData({ ...careerData, email: e.target.value })}
-                        placeholder="john@example.com"
-                        required
-                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-xs text-slate-900 focus:outline-none focus:border-black font-medium"
-                      />
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">Email Address *</label>
+                      <div className="relative">
+                        <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="email"
+                          value={careerData.email}
+                          onChange={(e) => setCareerData({ ...careerData, email: e.target.value })}
+                          placeholder="you@example.com"
+                          required
+                          className="w-full pl-10 pr-4 py-3 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200/90 focus:border-violet-600 focus:ring-4 focus:ring-violet-500/10 rounded-2xl text-xs sm:text-sm text-slate-900 transition-all font-medium placeholder:text-slate-400 focus:outline-none"
+                        />
+                      </div>
                     </div>
                   </div>
 
                   {/* Phone Number & Role */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-800 mb-1">Phone Number (WhatsApp) *</label>
-                      <input
-                        type="tel"
-                        value={careerData.phone}
-                        onChange={(e) => setCareerData({ ...careerData, phone: e.target.value })}
-                        placeholder="+91 98765 43210"
-                        required
-                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-xs text-slate-900 focus:outline-none focus:border-black font-medium"
-                      />
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">WhatsApp / Phone *</label>
+                      <div className="relative">
+                        <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="tel"
+                          value={careerData.phone}
+                          onChange={(e) => setCareerData({ ...careerData, phone: e.target.value })}
+                          placeholder="+91 98765 43210"
+                          required
+                          className="w-full pl-10 pr-4 py-3 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200/90 focus:border-violet-600 focus:ring-4 focus:ring-violet-500/10 rounded-2xl text-xs sm:text-sm text-slate-900 transition-all font-medium placeholder:text-slate-400 focus:outline-none"
+                        />
+                      </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-800 mb-1">Role *</label>
-                      <select
-                        value={careerData.role}
-                        onChange={(e) => setCareerData({ ...careerData, role: e.target.value })}
-                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-xs text-slate-900 focus:outline-none focus:border-black font-medium"
-                      >
-                        <option value="Digital marketing & copywriting specialist">
-                          Digital marketing &amp; copywriting specialist
-                        </option>
-                        <option value="AI Engineer">
-                          AI Engineer
-                        </option>
-                        <option value="Video editor">
-                          Video editor
-                        </option>
-                      </select>
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">Selected Position *</label>
+                      <div className="relative">
+                        <Briefcase className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <select
+                          value={careerData.role}
+                          onChange={(e) => setCareerData({ ...careerData, role: e.target.value })}
+                          className="w-full pl-10 pr-8 py-3 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200/90 focus:border-violet-600 focus:ring-4 focus:ring-violet-500/10 rounded-2xl text-xs sm:text-sm text-slate-900 transition-all font-medium focus:outline-none cursor-pointer"
+                        >
+                          <option value="Digital marketing & copywriting specialist">
+                            Digital marketing &amp; copywriting specialist
+                          </option>
+                          <option value="AI Engineer">
+                            AI Engineer
+                          </option>
+                          <option value="Video editor">
+                            Video editor
+                          </option>
+                        </select>
+                      </div>
                     </div>
+                  </div>
+
+                  {/* Resume File Upload (Direct PDF / DOC / DOCX) */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-800 mb-1.5 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5">
+                        <FileUp className="w-3.5 h-3.5 text-violet-600" />
+                        <span>Upload Resume / CV *</span>
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-mono">PDF, DOC, DOCX (Max 5MB)</span>
+                    </label>
+
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={handleResumeChange}
+                      accept=".pdf,.doc,.docx"
+                      className="hidden"
+                      id="resume-upload"
+                    />
+
+                    {!resumeFile ? (
+                      <div
+                        onClick={() => fileInputRef.current?.click()}
+                        className="w-full p-4 rounded-2xl border-2 border-dashed border-slate-200/90 hover:border-violet-400 hover:bg-violet-50/30 transition-all duration-300 cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-3 text-center sm:text-left group"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-violet-50 group-hover:bg-violet-100 text-violet-600 flex items-center justify-center transition-colors shrink-0">
+                          <UploadCloud className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <div className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-violet-700 transition-colors">
+                            Click to upload your resume
+                          </div>
+                          <div className="text-[11px] text-slate-500 font-medium mt-0.5">
+                            Attach your PDF or Word document directly to your application
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="w-full p-3.5 px-4 rounded-2xl bg-violet-50/80 border border-violet-200 flex items-center justify-between gap-3 animate-fade-in">
+                        <div className="flex items-center gap-3 overflow-hidden">
+                          <div className="w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0">
+                            <FileText className="w-5 h-5" />
+                          </div>
+                          <div className="overflow-hidden">
+                            <div className="text-xs sm:text-sm font-bold text-slate-950 truncate">
+                              {resumeFile.name}
+                            </div>
+                            <div className="text-[10px] font-mono font-semibold text-violet-700">
+                              {(resumeFile.size / 1024 / 1024).toFixed(2)} MB &bull; Attached &amp; Ready
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setResumeFile(null);
+                            if (fileInputRef.current) fileInputRef.current.value = '';
+                          }}
+                          className="p-1.5 rounded-full hover:bg-violet-200/60 text-slate-400 hover:text-red-600 transition-colors cursor-pointer"
+                          title="Remove file"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Portfolio or GitHub Link */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">Portfolio / GitHub / Work Samples URL</label>
-                    <input
-                      type="url"
-                      value={careerData.portfolio}
-                      onChange={(e) => setCareerData({ ...careerData, portfolio: e.target.value })}
-                      placeholder="https://github.com/yourhandle or https://behance.net/..."
-                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-xs text-slate-900 focus:outline-none focus:border-black font-medium"
-                    />
+                    <label className="block text-xs font-bold text-slate-800 mb-1.5 flex items-center justify-between">
+                      <span>Portfolio / GitHub / Work Samples URL</span>
+                      <span className="text-[10px] text-slate-400 font-mono">Optional</span>
+                    </label>
+                    <div className="relative">
+                      <Globe className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="url"
+                        value={careerData.portfolio}
+                        onChange={(e) => setCareerData({ ...careerData, portfolio: e.target.value })}
+                        placeholder="https://github.com/... or Behance / Dribbble"
+                        className="w-full pl-10 pr-4 py-3 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200/90 focus:border-violet-600 focus:ring-4 focus:ring-violet-500/10 rounded-2xl text-xs sm:text-sm text-slate-900 transition-all font-medium placeholder:text-slate-400 focus:outline-none"
+                      />
+                    </div>
                   </div>
 
                   {/* Message / Background Note */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">Brief Introduction or Past Experience</label>
-                    <textarea
-                      rows={3}
-                      value={careerData.message}
-                      onChange={(e) => setCareerData({ ...careerData, message: e.target.value })}
-                      placeholder="Tell us about your background, tools you master, and why you want to build with Levlox..."
-                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-xs text-slate-900 focus:outline-none focus:border-black font-medium"
-                    />
+                    <label className="block text-xs font-bold text-slate-800 mb-1.5">Brief Introduction / Tech Stack Mastered</label>
+                    <div className="relative">
+                      <FileText className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
+                      <textarea
+                        rows={3}
+                        value={careerData.message}
+                        onChange={(e) => setCareerData({ ...careerData, message: e.target.value })}
+                        placeholder="Tell us about your background, tools you master, and what you want to build at Levlox..."
+                        className="w-full pl-10 pr-4 py-3 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200/90 focus:border-violet-600 focus:ring-4 focus:ring-violet-500/10 rounded-2xl text-xs sm:text-sm text-slate-900 transition-all font-medium placeholder:text-slate-400 focus:outline-none"
+                      />
+                    </div>
                   </div>
 
                   {/* Error Notification */}
@@ -882,10 +1189,10 @@ export const CompanyHomePage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={careerSubmitting}
-                    className="w-full py-4 px-6 rounded-full bg-black hover:bg-slate-800 disabled:bg-slate-400 text-white font-bold text-xs sm:text-sm shadow-xl transition-all hover:scale-[1.01] active:scale-95 cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="w-full py-4 px-6 rounded-full bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold text-xs sm:text-sm shadow-xl shadow-violet-500/25 hover:shadow-2xl hover:scale-[1.01] active:scale-98 transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     <Send className="w-4 h-4" />
-                    <span>{careerSubmitting ? 'Sending Application...' : 'Submit Application Directly'}</span>
+                    <span>{careerSubmitting ? 'Sending Application...' : 'Submit Candidate Application Directly'}</span>
                   </button>
                 </form>
               )}
@@ -895,7 +1202,7 @@ export const CompanyHomePage: React.FC = () => {
       </section>
 
       {/* 5. ENGINEERS SECTION — 4 PORSCHE GT3 RS AESTHETIC CARDS */}
-      <section id="engineers" className="py-24 sm:py-28 bg-[#ECECEC] border-b border-slate-300/80">
+      <section id="engineers" className="py-24 sm:py-28 bg-[#FBFBF9] border-b border-slate-200/80">
         {/* Anchor alias for existing #trainer links */}
         <span id="trainer" className="sr-only"></span>
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -920,7 +1227,7 @@ export const CompanyHomePage: React.FC = () => {
                 {/* Media Preview: Natural Square Crop */}
                 <div className="rounded-[22px] overflow-hidden aspect-square bg-slate-900 border border-slate-100 mb-4 group/img relative">
                   <img
-                    src="/asmi.jpeg"
+                    src="/asm.PNG"
                     alt="Asmi - Lead Agentic AI Engineer"
                     className="w-full h-full object-cover object-[center_20%] group-hover/img:scale-105 transition-transform duration-500"
                   />
@@ -929,11 +1236,11 @@ export const CompanyHomePage: React.FC = () => {
 
                 {/* Micro Specification Badges (1 Row, No Wrap) */}
                 <div className="flex items-center gap-1.5 mb-3 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#ECEEED] text-[10px] font-semibold text-slate-800 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-950"></span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-[10px] font-bold text-violet-800 border border-violet-200/60 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-violet-600"></span>
                     <span>3+ Yrs Exp</span>
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#ECEEED] text-[10px] font-semibold text-slate-800">
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-[10px] font-semibold text-slate-800 border border-slate-200/60">
                     Autonomous Systems
                   </span>
                 </div>
@@ -942,12 +1249,12 @@ export const CompanyHomePage: React.FC = () => {
                 <h3 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight leading-none">
                   Asmi
                 </h3>
-                <h4 className="text-xs sm:text-sm font-bold text-[#94A3B8] tracking-tight mt-1 leading-snug">
+                <h4 className="text-xs sm:text-sm font-bold text-violet-700 tracking-tight mt-1 leading-snug">
                   Lead Agentic AI Engineer
                 </h4>
 
                 {/* Description */}
-                <p className="text-xs text-slate-500 leading-relaxed pt-2.5 font-normal">
+                <p className="text-xs text-slate-600 leading-relaxed pt-2.5 font-normal">
                   3+ years engineering autonomous ReAct swarms, stateful LangGraph topologies, and deterministic tool-calling schemas.
                 </p>
               </div>
@@ -967,7 +1274,7 @@ export const CompanyHomePage: React.FC = () => {
 
                 <Link
                   to="/asmi"
-                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-black hover:bg-slate-800 text-white text-[11px] font-bold tracking-tight transition-all shadow-xs group/btn shrink-0"
+                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-violet-600 text-white text-[11px] font-bold tracking-tight transition-all shadow-xs group/btn shrink-0"
                 >
                   <span>Portal</span>
                   <ArrowUpRight className="w-3 h-3 text-slate-300 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
@@ -990,11 +1297,11 @@ export const CompanyHomePage: React.FC = () => {
 
                 {/* Micro Specification Badges (1 Row, No Wrap) */}
                 <div className="flex items-center gap-1.5 mb-3 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#ECEEED] text-[10px] font-semibold text-slate-800 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-950"></span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-[10px] font-bold text-violet-800 border border-violet-200/60 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-violet-600"></span>
                     <span>3+ Yrs Exp</span>
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#ECEEED] text-[10px] font-semibold text-slate-800">
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-[10px] font-semibold text-slate-800 border border-slate-200/60">
                     Groq LLMOps &amp; Swarms
                   </span>
                 </div>
@@ -1003,12 +1310,12 @@ export const CompanyHomePage: React.FC = () => {
                 <h3 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight leading-none">
                   Hari
                 </h3>
-                <h4 className="text-xs sm:text-sm font-bold text-[#94A3B8] tracking-tight mt-1 leading-snug">
+                <h4 className="text-xs sm:text-sm font-bold text-violet-700 tracking-tight mt-1 leading-snug">
                   Senior Agentic AI Engineer
                 </h4>
 
                 {/* Description */}
-                <p className="text-xs text-slate-500 leading-relaxed pt-2.5 font-normal">
+                <p className="text-xs text-slate-600 leading-relaxed pt-2.5 font-normal">
                   3+ years building high-throughput Groq LPU streaming inference, multi-agent protocols, and sub-100ms enterprise LLMOps.
                 </p>
               </div>
@@ -1028,7 +1335,7 @@ export const CompanyHomePage: React.FC = () => {
 
                 <Link
                   to="/hari"
-                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-black hover:bg-slate-800 text-white text-[11px] font-bold tracking-tight transition-all shadow-xs group/btn shrink-0"
+                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-violet-600 text-white text-[11px] font-bold tracking-tight transition-all shadow-xs group/btn shrink-0"
                 >
                   <span>Portal</span>
                   <ArrowUpRight className="w-3 h-3 text-slate-300 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
@@ -1051,11 +1358,11 @@ export const CompanyHomePage: React.FC = () => {
 
                 {/* Micro Specification Badges (1 Row, No Wrap) */}
                 <div className="flex items-center gap-1.5 mb-3 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#ECEEED] text-[10px] font-semibold text-slate-800 flex items-center gap-1">
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-[10px] font-bold text-emerald-800 border border-emerald-200/60 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
                     <span>5+ Yrs Exp</span>
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#ECEEED] text-[10px] font-semibold text-slate-800 flex items-center gap-1">
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-[10px] font-bold text-emerald-800 border border-emerald-200/60 flex items-center gap-1">
                     <Award className="w-3 h-3 text-emerald-700" />
                     <span>Intel Unnati Certified</span>
                   </span>
@@ -1065,12 +1372,12 @@ export const CompanyHomePage: React.FC = () => {
                 <h3 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight leading-none">
                   Abdul Kalam
                 </h3>
-                <h4 className="text-xs sm:text-sm font-bold text-[#94A3B8] tracking-tight mt-1 leading-snug">
+                <h4 className="text-xs sm:text-sm font-bold text-emerald-700 tracking-tight mt-1 leading-snug">
                   Intel Unnati Lead Architect
                 </h4>
 
                 {/* Description */}
-                <p className="text-xs text-slate-500 leading-relaxed pt-2.5 font-normal">
+                <p className="text-xs text-slate-600 leading-relaxed pt-2.5 font-normal">
                   Certified Intel Unnati AI Trainer with 5+ years of experience in deep neural architectures and enterprise AI deployments.
                 </p>
               </div>
@@ -1090,7 +1397,7 @@ export const CompanyHomePage: React.FC = () => {
 
                 <Link
                   to="/abdul"
-                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-black hover:bg-slate-800 text-white text-[11px] font-bold tracking-tight transition-all shadow-xs group/btn shrink-0"
+                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-violet-600 text-white text-[11px] font-bold tracking-tight transition-all shadow-xs group/btn shrink-0"
                 >
                   <span>Portal</span>
                   <ArrowUpRight className="w-3 h-3 text-slate-300 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
@@ -1113,11 +1420,11 @@ export const CompanyHomePage: React.FC = () => {
 
                 {/* Micro Specification Badges (1 Row, No Wrap) */}
                 <div className="flex items-center gap-1.5 mb-3 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#ECEEED] text-[10px] font-semibold text-slate-800 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-950"></span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-[10px] font-bold text-violet-800 border border-violet-200/60 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-violet-600"></span>
                     <span>3+ Yrs Exp</span>
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#ECEEED] text-[10px] font-semibold text-slate-800">
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-[10px] font-semibold text-slate-800 border border-slate-200/60">
                     Vector DBs &amp; Cloud
                   </span>
                 </div>
@@ -1126,12 +1433,12 @@ export const CompanyHomePage: React.FC = () => {
                 <h3 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight leading-none">
                   Sathik
                 </h3>
-                <h4 className="text-xs sm:text-sm font-bold text-[#94A3B8] tracking-tight mt-1 leading-snug">
+                <h4 className="text-xs sm:text-sm font-bold text-violet-700 tracking-tight mt-1 leading-snug">
                   Senior Agentic AI Engineer
                 </h4>
 
                 {/* Description */}
-                <p className="text-xs text-slate-500 leading-relaxed pt-2.5 font-normal">
+                <p className="text-xs text-slate-600 leading-relaxed pt-2.5 font-normal">
                   3+ years deploying cloud agent backends, pgvector similarity indexing, distributed pipelines, and production guardrails.
                 </p>
               </div>
@@ -1151,7 +1458,7 @@ export const CompanyHomePage: React.FC = () => {
 
                 <Link
                   to="/sathik"
-                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-black hover:bg-slate-800 text-white text-[11px] font-bold tracking-tight transition-all shadow-xs group/btn shrink-0"
+                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-violet-600 text-white text-[11px] font-bold tracking-tight transition-all shadow-xs group/btn shrink-0"
                 >
                   <span>Portal</span>
                   <ArrowUpRight className="w-3 h-3 text-slate-300 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
@@ -1163,7 +1470,7 @@ export const CompanyHomePage: React.FC = () => {
       </section>
 
       {/* 6. GALLERY / TESTIMONIALS SECTION — 1:1 RECREATION OF REFERENCE CANOPY DESIGN */}
-      <section id="gallery" className="py-20 sm:py-28 bg-[#ECECEC] border-b border-slate-300/80">
+      <section id="gallery" className="py-20 sm:py-28 bg-[#FBFBF9] border-b border-slate-200/80">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* Main White Canvas Card */}
           <div className="bg-white rounded-[28px] sm:rounded-[44px] border border-slate-200/90 p-4 sm:p-10 lg:p-16 shadow-[0_25px_60px_rgba(0,0,0,0.06)] relative overflow-hidden">
@@ -1408,78 +1715,107 @@ export const CompanyHomePage: React.FC = () => {
       </section>
 
       {/* 7. CONTACT US SECTION */}
-      <section id="contact" className="py-20 bg-[#FBFBF9] border-b border-slate-200">
+      <section id="contact" className="py-20 sm:py-28 bg-[#FBFBF9] border-b border-slate-200/80">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Left Contact Information */}
-            <div className="lg:col-span-5 space-y-5">
-              <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-900 bg-white px-3.5 py-1.5 rounded-full border border-slate-300">
-                GET IN TOUCH
-              </span>
-              <h2 className="text-3xl sm:text-5xl font-black text-slate-950 tracking-tight">
-                Connect with Levlox Tech.
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Whether you want to apply for a role, ask about our 45-day Agentic AI accelerator, or discuss enterprise partnerships, our leadership team is ready to talk.
-              </p>
+            <div className="lg:col-span-5 space-y-6">
+              <div>
+                <span className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-widest text-violet-900 bg-violet-100/70 px-4 py-1.5 rounded-full border border-violet-200/80 shadow-2xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-violet-600 animate-pulse"></span>
+                  GET IN TOUCH
+                </span>
+                <h2 className="text-3xl sm:text-5xl font-black text-slate-950 mt-3.5 tracking-tight">
+                  Connect with <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600">Levlox Tech.</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 mt-2.5 leading-relaxed font-normal">
+                  Whether you want to apply for a role, ask about our 45-day Agentic AI accelerator, or discuss enterprise partnerships, our leadership team is ready to talk.
+                </p>
+              </div>
 
-              <div className="space-y-4 pt-2 text-xs text-slate-700">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-900 shrink-0 shadow-2xs">
-                    <Mail className="w-4 h-4" />
+              {/* Interactive Contact Cards */}
+              <div className="space-y-3.5 pt-1">
+                {/* Email Us */}
+                <a
+                  href="mailto:sales@levlox.in"
+                  className="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-violet-300 shadow-2xs hover:shadow-md transition-all duration-300 flex items-center gap-3.5 group cursor-pointer"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-violet-50 group-hover:bg-violet-100 text-violet-600 flex items-center justify-center shrink-0 transition-colors">
+                    <Mail className="w-5 h-5" />
                   </div>
-                  <div>
-                    <span className="text-slate-500 block text-[10px] font-mono">EMAIL US</span>
-                    <a href="mailto:sales@levlox.in" className="font-bold text-sm text-slate-950 hover:underline block">
+                  <div className="flex-1 overflow-hidden">
+                    <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider block">EMAIL DIRECTLY</span>
+                    <div className="font-extrabold text-sm text-slate-950 group-hover:text-violet-700 transition-colors truncate">
                       sales@levlox.in
-                    </a>
-                    <a href="mailto:levloxtech@gmail.com" className="text-xs text-slate-600 hover:underline">
+                    </div>
+                    <div className="text-xs text-slate-500 font-medium truncate">
                       levloxtech@gmail.com
-                    </a>
+                    </div>
                   </div>
-                </div>
+                  <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-violet-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+                </a>
 
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-900 shrink-0 shadow-2xs">
-                    <Clock className="w-4 h-4" />
+                {/* WhatsApp & Live Chat */}
+                <a
+                  href="https://wa.me/917339247493"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-300 shadow-2xs hover:shadow-md transition-all duration-300 flex items-center gap-3.5 group cursor-pointer"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-emerald-50 group-hover:bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 transition-colors">
+                    <Phone className="w-5 h-5" />
                   </div>
-                  <div>
-                    <span className="text-slate-500 block text-[10px] font-mono">SUPPORT</span>
-                    <span className="font-bold text-xs text-slate-950">Live chat &bull; Mon–Sat, 9AM–8PM IST</span>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">WHATSAPP &amp; SUPPORT</span>
+                      <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        ONLINE
+                      </span>
+                    </div>
+                    <div className="font-extrabold text-sm text-slate-950 group-hover:text-emerald-700 transition-colors">
+                      +91 73392 47493
+                    </div>
+                    <div className="text-xs text-slate-500 font-medium">
+                      Live chat &bull; Mon–Sat, 9AM–8PM IST
+                    </div>
                   </div>
-                </div>
+                  <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+                </a>
 
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-900 shrink-0 shadow-2xs mt-0.5">
-                    <MapPin className="w-4 h-4" />
+                {/* Headquarters */}
+                <a
+                  href="https://maps.google.com/?q=L-2-1754-A,+120+feet+road,+Anna+Nagar,+Trichy,+Tamil+Nadu+620026"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-300 shadow-2xs hover:shadow-md transition-all duration-300 flex items-center gap-3.5 group cursor-pointer"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-blue-50 group-hover:bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 transition-colors">
+                    <MapPin className="w-5 h-5" />
                   </div>
-                  <div>
-                    <span className="text-slate-500 block text-[10px] font-mono">HEADQUARTERS</span>
-                    <span className="font-bold text-sm text-slate-950 block leading-snug">
-                      L-2-1754-A, 120 feet road,<br />Anna Nagar, Trichy, Tamil Nadu 620026
-                    </span>
-                    <a
-                      href="https://maps.google.com/?q=L-2-1754-A,+120+feet+road,+Anna+Nagar,+Trichy,+Tamil+Nadu+620026"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 mt-1 hover:underline"
-                    >
-                      <span>Open in Google Maps</span>
+                  <div className="flex-1">
+                    <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider block">HEADQUARTERS</span>
+                    <div className="font-bold text-xs sm:text-sm text-slate-950 leading-snug">
+                      L-2-1754-A, 120 feet road, Anna Nagar, Trichy, Tamil Nadu 620026
+                    </div>
+                    <div className="text-[11px] font-semibold text-blue-600 group-hover:underline mt-0.5 flex items-center gap-1">
+                      <span>View on Google Maps</span>
                       <ArrowUpRight className="w-3 h-3" />
-                    </a>
+                    </div>
                   </div>
-                </div>
+                </a>
               </div>
 
               {/* Company Social Channels */}
               <div className="pt-4 border-t border-slate-200">
-                <span className="text-[11px] font-mono text-slate-500 block mb-2">OFFICIAL COMPANY CHANNELS</span>
-                <div className="flex items-center gap-2.5">
+                <span className="text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider block mb-2.5">OFFICIAL COMPANY CHANNELS</span>
+                <div className="flex items-center gap-3">
                   <a
                     href="https://instagram.com/levloxtech"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-black hover:bg-slate-100 transition-colors shadow-2xs"
+                    className="p-3 rounded-2xl bg-white border border-slate-200/90 text-slate-700 hover:text-[#E4405F] hover:border-[#E4405F]/40 hover:bg-[#E4405F]/5 transition-all shadow-2xs hover:scale-105 active:scale-95"
+                    title="Follow on Instagram"
                   >
                     <InstagramIcon className="w-4 h-4" />
                   </a>
@@ -1487,7 +1823,8 @@ export const CompanyHomePage: React.FC = () => {
                     href="https://linkedin.com/company/levloxtech"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-black hover:bg-slate-100 transition-colors shadow-2xs"
+                    className="p-3 rounded-2xl bg-white border border-slate-200/90 text-slate-700 hover:text-[#0A66C2] hover:border-[#0A66C2]/40 hover:bg-[#0A66C2]/5 transition-all shadow-2xs hover:scale-105 active:scale-95"
+                    title="Connect on LinkedIn"
                   >
                     <LinkedinIcon className="w-4 h-4" />
                   </a>
@@ -1495,7 +1832,8 @@ export const CompanyHomePage: React.FC = () => {
                     href="https://facebook.com/levloxtech"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-black hover:bg-slate-100 transition-colors shadow-2xs"
+                    className="p-3 rounded-2xl bg-white border border-slate-200/90 text-slate-700 hover:text-[#1877F2] hover:border-[#1877F2]/40 hover:bg-[#1877F2]/5 transition-all shadow-2xs hover:scale-105 active:scale-95"
+                    title="Follow on Facebook"
                   >
                     <FacebookIcon className="w-4 h-4" />
                   </a>
@@ -1504,71 +1842,91 @@ export const CompanyHomePage: React.FC = () => {
             </div>
 
             {/* Right Contact Form */}
-            <div className="lg:col-span-7 bg-white rounded-[32px] p-6 sm:p-8 border border-slate-200 shadow-sm">
-              <h3 className="font-extrabold text-lg text-slate-950 mb-1">
-                Send a Message or Inquiry
-              </h3>
-              <p className="text-xs text-slate-500 mb-6">
-                Our founders review every candidate inquiry within 24 hours.
-              </p>
+            <div className="lg:col-span-7 bg-white rounded-[28px] sm:rounded-[36px] border border-slate-200/90 p-5 sm:p-8 lg:p-9 shadow-[0_25px_60px_rgba(0,0,0,0.06)]">
+              <div className="flex items-start justify-between mb-6 pb-4 border-b border-slate-100">
+                <div>
+                  <h3 className="font-black text-xl sm:text-2xl text-slate-950 tracking-tight">
+                    Send a Message or Inquiry
+                  </h3>
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-violet-50 border border-violet-200/70 text-violet-900 text-xs font-bold mt-2 shadow-2xs">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Direct Founder Inbox &bull; 24hr SLA</span>
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-2xl bg-violet-50 text-violet-700 border border-violet-100 hidden sm:block">
+                  <Mail className="w-5 h-5" />
+                </div>
+              </div>
 
               {contactSubmitted ? (
-                <div className="p-8 bg-emerald-50 rounded-2xl border border-emerald-200 text-center space-y-2 animate-fade-in">
-                  <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                  <h4 className="font-bold text-base text-emerald-950">Inquiry Received Successfully</h4>
-                  <p className="text-xs text-emerald-700 max-w-md mx-auto">
-                    Thank you! A member from Levlox Tech will review your submission and reach out via email/phone shortly.
+                <div className="p-8 bg-emerald-50 rounded-2xl border border-emerald-200 text-center space-y-3 animate-fade-in">
+                  <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
+                  <h4 className="font-black text-lg text-emerald-950">Inquiry Received Successfully</h4>
+                  <p className="text-xs text-emerald-800 max-w-md mx-auto leading-relaxed">
+                    Thank you! Your message has been routed to <strong>sales@levlox.in</strong> and <strong>levloxtech@gmail.com</strong>. A founder will review and reply within 24 hours.
                   </p>
                 </div>
               ) : (
                 <form onSubmit={handleContactSubmit} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
-                      <input
-                        type="text"
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        placeholder="Your Full Name"
-                        required
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-black"
-                      />
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">Full Name *</label>
+                      <div className="relative">
+                        <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={formData.name}
+                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                          placeholder="Your Full Name"
+                          required
+                          className="w-full pl-10 pr-4 py-3 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200/90 focus:border-violet-600 focus:ring-4 focus:ring-violet-500/10 rounded-2xl text-xs sm:text-sm text-slate-900 transition-all font-medium placeholder:text-slate-400 focus:outline-none"
+                        />
+                      </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">Email Address *</label>
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">Email Address *</label>
+                      <div className="relative">
+                        <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="email"
+                          value={formData.email}
+                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                          placeholder="you@company.com"
+                          required
+                          className="w-full pl-10 pr-4 py-3 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200/90 focus:border-violet-600 focus:ring-4 focus:ring-violet-500/10 rounded-2xl text-xs sm:text-sm text-slate-900 transition-all font-medium placeholder:text-slate-400 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-800 mb-1.5">WhatsApp / Phone *</label>
+                    <div className="relative">
+                      <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
-                        type="email"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        placeholder="you@company.com"
+                        type="tel"
+                        value={formData.phone}
+                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                        placeholder="+91 98765 43210"
                         required
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-black"
+                        className="w-full pl-10 pr-4 py-3 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200/90 focus:border-violet-600 focus:ring-4 focus:ring-violet-500/10 rounded-2xl text-xs sm:text-sm text-slate-900 transition-all font-medium placeholder:text-slate-400 focus:outline-none"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Phone Number (WhatsApp) *</label>
-                    <input
-                      type="tel"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      placeholder="+91 98765 43210"
-                      required
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-black"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Message *</label>
-                    <textarea
-                      rows={4}
-                      value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      placeholder="Share your goals or questions..."
-                      required
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-black"
-                    />
+                    <label className="block text-xs font-bold text-slate-800 mb-1.5">Message / Inquiry Details *</label>
+                    <div className="relative">
+                      <MessageSquare className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
+                      <textarea
+                        rows={4}
+                        value={formData.message}
+                        onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                        placeholder="Share your goals, questions, or cohort enrollment inquiry..."
+                        required
+                        className="w-full pl-10 pr-4 py-3 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200/90 focus:border-violet-600 focus:ring-4 focus:ring-violet-500/10 rounded-2xl text-xs sm:text-sm text-slate-900 transition-all font-medium placeholder:text-slate-400 focus:outline-none"
+                      />
+                    </div>
                   </div>
 
                   {contactError && (
@@ -1580,9 +1938,10 @@ export const CompanyHomePage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={contactSubmitting}
-                    className="w-full py-3.5 px-4 rounded-xl bg-black hover:bg-slate-800 disabled:bg-slate-400 text-white font-extrabold text-xs shadow-md transition-all hover:scale-[1.01] cursor-pointer disabled:cursor-not-allowed"
+                    className="w-full py-4 px-6 rounded-full bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold text-xs sm:text-sm shadow-xl shadow-violet-500/25 hover:shadow-2xl hover:scale-[1.01] active:scale-98 transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
-                    {contactSubmitting ? 'Sending Message...' : 'Send Message →'}
+                    <Send className="w-4 h-4" />
+                    <span>{contactSubmitting ? 'Sending Message...' : 'Send Message Directly'}</span>
                   </button>
                 </form>
               )}
@@ -1591,69 +1950,245 @@ export const CompanyHomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 8. CLEAN MINIMALIST FOOTER */}
-      <footer className="bg-white text-slate-600 pt-14 pb-10 border-t border-slate-200 select-none text-xs">
+      {/* 8. MODERN LUXURY TECH FOOTER */}
+      <footer className="bg-white text-slate-600 pt-16 pb-12 border-t border-slate-200/90 select-none text-xs">
         <div className="max-w-[1340px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 pb-12 border-b border-slate-200">
-            {/* Col 1: Levlox Tech Brand */}
-            <div className="lg:col-span-5 space-y-3">
-              <div className="flex items-center gap-2">
-                <img
-                  src="/levlox-purple-swoosh-logo.png"
-                  alt="LevLox"
-                  className="h-8 w-auto object-contain"
-                />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-12 border-b border-slate-200/80">
+            {/* Col 1: Levlox Tech Brand & Direct Contact */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <button
+                  onClick={() => scrollToSection('top')}
+                  className="flex items-center select-none cursor-pointer focus:outline-none"
+                  title="LevLox Home"
+                >
+                  <img
+                    src="/levlox-purple-swoosh-tight.png"
+                    alt="LevLox"
+                    className="h-8 w-auto object-contain"
+                  />
+                </button>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-[11px] font-bold w-fit shadow-2xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>Agentic Cloud Ops &bull; All Systems Active</span>
+                </div>
               </div>
 
-              <p className="text-xs text-slate-500 leading-relaxed max-w-sm">
-                Empowering senior software engineers and enterprises to engineer, evaluate, and scale autonomous multi-agent AI systems.
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-md font-normal">
+                Empowering senior software engineers and enterprises to engineer, evaluate, and scale autonomous multi-agent AI systems and high-throughput LLMOps.
               </p>
 
-              <div className="text-xs text-slate-600 font-mono space-y-1">
-                <div><strong>Headquarters:</strong> L-2-1754-A, 120 feet road, Anna Nagar, Trichy, Tamil Nadu 620026</div>
-                <div><strong>Email:</strong> <a href="mailto:sales@levlox.in" className="text-black hover:underline font-bold">sales@levlox.in</a> &bull; <a href="mailto:levloxtech@gmail.com" className="text-black hover:underline">levloxtech@gmail.com</a></div>
-                <div><strong>Support:</strong> Live chat &bull; Mon–Sat, 9AM–8PM IST</div>
+              {/* Formatted Contact Information */}
+              <div className="space-y-2.5 pt-1 text-xs text-slate-600">
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="w-4 h-4 text-violet-600 shrink-0 mt-0.5" />
+                  <span className="leading-snug">
+                    L-2-1754-A, 120 feet road, Anna Nagar, Trichy, Tamil Nadu 620026
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <Mail className="w-4 h-4 text-violet-600 shrink-0" />
+                  <a href="mailto:sales@levlox.in" className="font-bold text-slate-900 hover:text-violet-700 transition-colors">
+                    sales@levlox.in
+                  </a>
+                  <span className="text-slate-300">&bull;</span>
+                  <a href="mailto:levloxtech@gmail.com" className="text-slate-600 hover:text-violet-700 transition-colors">
+                    levloxtech@gmail.com
+                  </a>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Phone className="w-4 h-4 text-violet-600 shrink-0" />
+                  <span>
+                    WhatsApp: <a href="https://wa.me/917339247493" target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-900 hover:text-emerald-600 transition-colors">+91 73392 47493</a> (Mon–Sat, 9AM–8PM IST)
+                  </span>
+                </div>
+              </div>
+
+              {/* Company Social Channels */}
+              <div className="pt-2 flex items-center gap-2.5">
+                <a
+                  href="https://instagram.com/levloxtech"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#E4405F] hover:bg-white hover:border-[#E4405F]/40 transition-all shadow-2xs hover:scale-105 active:scale-95"
+                  title="Follow on Instagram"
+                >
+                  <InstagramIcon className="w-3.5 h-3.5" />
+                </a>
+                <a
+                  href="https://linkedin.com/company/levloxtech"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#0A66C2] hover:bg-white hover:border-[#0A66C2]/40 transition-all shadow-2xs hover:scale-105 active:scale-95"
+                  title="Connect on LinkedIn"
+                >
+                  <LinkedinIcon className="w-3.5 h-3.5" />
+                </a>
+                <a
+                  href="https://facebook.com/levloxtech"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#1877F2] hover:bg-white hover:border-[#1877F2]/40 transition-all shadow-2xs hover:scale-105 active:scale-95"
+                  title="Follow on Facebook"
+                >
+                  <FacebookIcon className="w-3.5 h-3.5" />
+                </a>
               </div>
             </div>
 
             {/* Col 2: Navigation Links */}
-            <div className="lg:col-span-3 space-y-2">
-              <span className="text-xs font-mono font-bold text-black uppercase tracking-wider block mb-2">EXPLORE LEVLOX</span>
-              <ul className="space-y-1.5 text-xs text-slate-600">
-                <li><a href="#services" className="hover:text-black transition-colors">Core Services</a></li>
-                <li><a href="#career" className="hover:text-black transition-colors">Careers (3 Openings)</a></li>
-                <li><a href="#engineers" className="hover:text-black transition-colors">Engineers & Leads</a></li>
-                <li><a href="#gallery" className="hover:text-black transition-colors">Industrial Gallery</a></li>
-                <li><a href="#contact" className="hover:text-black transition-colors">Contact Us</a></li>
-                <li><a href="https://levloxstudent.com/register" target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors text-black font-bold">Student Portal Register &rarr;</a></li>
+            <div className="lg:col-span-3 space-y-3">
+              <span className="text-xs font-mono font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-violet-600"></span>
+                <span>EXPLORE LEVLOX</span>
+              </span>
+              <ul className="space-y-2 text-xs sm:text-[13px] text-slate-600 font-medium">
+                <li>
+                  <button onClick={() => scrollToSection('services')} className="hover:text-violet-700 transition-colors cursor-pointer">
+                    Core Services
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => scrollToSection('career')} className="hover:text-violet-700 transition-colors cursor-pointer flex items-center gap-2">
+                    <span>Careers</span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-mono font-bold">
+                      3 Open
+                    </span>
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => scrollToSection('engineers')} className="hover:text-violet-700 transition-colors cursor-pointer">
+                    Lead Engineers &amp; Mentors
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => scrollToSection('gallery')} className="hover:text-violet-700 transition-colors cursor-pointer">
+                    Industrial Gallery
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => scrollToSection('contact')} className="hover:text-violet-700 transition-colors cursor-pointer">
+                    Contact Us
+                  </button>
+                </li>
+                <li className="pt-1.5">
+                  <a
+                    href="https://levloxstudent.com/register"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs tracking-tight shadow-xs hover:scale-105 transition-all"
+                  >
+                    <span>Student Portal</span>
+                    <span className="px-1.5 py-0.2 rounded-full bg-[#BEEE44] text-black text-[9px] font-mono font-black">
+                      3.6k
+                    </span>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-[#BEEE44]" />
+                  </a>
+                </li>
               </ul>
             </div>
 
             {/* Col 3: Lead Architect Portals */}
-            <div className="lg:col-span-4 space-y-2">
-              <span className="text-xs font-mono font-bold text-black uppercase tracking-wider block mb-2">ARCHITECT PORTALS</span>
+            <div className="lg:col-span-4 space-y-3">
+              <span className="text-xs font-mono font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#BEEE44]"></span>
+                <span>ENGINEER PORTALS</span>
+              </span>
               <ul className="space-y-1.5 text-xs text-slate-600">
-                <li><Link to="/asmi" className="hover:text-black transition-colors flex items-center justify-between"><span>Asmi Cohort (Luxury Edition)</span><span className="font-mono text-[10px] text-slate-500">/asmi &rarr;</span></Link></li>
-                <li><Link to="/abdul" className="hover:text-black transition-colors flex items-center justify-between"><span>Abdul Kalam Azad Cohort</span><span className="font-mono text-[10px] text-slate-500">/abdul &rarr;</span></Link></li>
-                <li><Link to="/hari" className="hover:text-black transition-colors flex items-center justify-between"><span>Hari Cohort (Groq & LLMOps)</span><span className="font-mono text-[10px] text-slate-500">/hari &rarr;</span></Link></li>
-                <li><Link to="/sudhan" className="hover:text-black transition-colors flex items-center justify-between"><span>Sudhan Cohort (Infrastructure)</span><span className="font-mono text-[10px] text-slate-500">/sudhan &rarr;</span></Link></li>
-                <li><Link to="/sathik" className="hover:text-black transition-colors flex items-center justify-between"><span>Sathik Cohort (Enterprise)</span><span className="font-mono text-[10px] text-slate-500">/sathik &rarr;</span></Link></li>
+                <li>
+                  <Link
+                    to="/asmi"
+                    className="p-2 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-all flex items-center justify-between group"
+                  >
+                    <div>
+                      <div className="font-bold text-slate-900 group-hover:text-violet-700 transition-colors">
+                        Asmi Cohort
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-normal">
+                        Lead Agentic AI Engineer
+                      </div>
+                    </div>
+                    <span className="font-mono text-[10px] font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-full border border-violet-100 group-hover:bg-violet-600 group-hover:text-white transition-colors">
+                      /asmi &rarr;
+                    </span>
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/abdul"
+                    className="p-2 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-all flex items-center justify-between group"
+                  >
+                    <div>
+                      <div className="font-bold text-slate-900 group-hover:text-violet-700 transition-colors">
+                        Abdul Kalam Azad Cohort
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-normal">
+                        Intel Unnati Lead Architect
+                      </div>
+                    </div>
+                    <span className="font-mono text-[10px] font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-full border border-violet-100 group-hover:bg-violet-600 group-hover:text-white transition-colors">
+                      /abdul &rarr;
+                    </span>
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/hari"
+                    className="p-2 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-all flex items-center justify-between group"
+                  >
+                    <div>
+                      <div className="font-bold text-slate-900 group-hover:text-violet-700 transition-colors">
+                        Hari Cohort
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-normal">
+                        Senior Agentic AI &bull; Groq LLMOps
+                      </div>
+                    </div>
+                    <span className="font-mono text-[10px] font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-full border border-violet-100 group-hover:bg-violet-600 group-hover:text-white transition-colors">
+                      /hari &rarr;
+                    </span>
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/sathik"
+                    className="p-2 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-all flex items-center justify-between group"
+                  >
+                    <div>
+                      <div className="font-bold text-slate-900 group-hover:text-violet-700 transition-colors">
+                        Sathik Cohort
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-normal">
+                        Cloud Architect &bull; Vector Indexing
+                      </div>
+                    </div>
+                    <span className="font-mono text-[10px] font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-full border border-violet-100 group-hover:bg-violet-600 group-hover:text-white transition-colors">
+                      /sathik &rarr;
+                    </span>
+                  </Link>
+                </li>
               </ul>
             </div>
           </div>
 
           {/* Subfooter */}
           <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <div>
+            <div className="text-center sm:text-left">
               &copy; 2026 Levlox Technologies Pvt Ltd. All rights reserved.
             </div>
 
             <div className="flex items-center gap-4 text-[11px]">
-              <button onClick={() => setPolicyModalType('privacy')} className="hover:text-black transition-colors">Privacy Policy</button>
-              <span>&bull;</span>
-              <button onClick={() => setPolicyModalType('terms')} className="hover:text-black transition-colors">Terms of Service</button>
-              <span>&bull;</span>
-              <button onClick={() => setPolicyModalType('contact')} className="hover:text-black transition-colors">Refund Policy</button>
+              <button onClick={() => setPolicyModalType('privacy')} className="hover:text-slate-900 transition-colors cursor-pointer">
+                Privacy Policy
+              </button>
+              <span className="text-slate-300">&bull;</span>
+              <button onClick={() => setPolicyModalType('terms')} className="hover:text-slate-900 transition-colors cursor-pointer">
+                Terms of Service
+              </button>
+              <span className="text-slate-300">&bull;</span>
+              <button onClick={() => setPolicyModalType('contact')} className="hover:text-slate-900 transition-colors cursor-pointer">
+                Refund Policy
+              </button>
             </div>
           </div>
         </div>
@@ -1797,6 +2332,85 @@ export const CompanyHomePage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* 9. FLOATING MOBILE BOTTOM NAVIGATION BAR (Exact match to user reference mockup) */}
+      <nav aria-label="Mobile Bottom Navigation" className="fixed bottom-3 left-4 right-4 z-40 md:hidden">
+        <div className="bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-[28px] shadow-[0_10px_35px_rgba(0,0,0,0.14)] p-1.5 flex items-center justify-between">
+          {/* Home */}
+          <a
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              setActiveNavTab('home');
+            }}
+            className={`flex flex-col items-center justify-center py-2 px-3.5 rounded-[22px] transition-all cursor-pointer ${
+              activeNavTab === 'home'
+                ? 'bg-[#BEEE44] text-slate-950 font-bold shadow-xs'
+                : 'text-slate-600 hover:text-black font-medium'
+            }`}
+          >
+            <Home className="w-5 h-5 stroke-[2.2]" />
+            <span className="text-[10px] tracking-tight mt-0.5 font-bold">Home</span>
+          </a>
+
+          {/* Services */}
+          <a
+            href="#services"
+            onClick={() => setActiveNavTab('services')}
+            className={`flex flex-col items-center justify-center py-2 px-3.5 rounded-[22px] transition-all cursor-pointer ${
+              activeNavTab === 'services'
+                ? 'bg-[#BEEE44] text-slate-950 font-bold shadow-xs'
+                : 'text-slate-600 hover:text-black font-medium'
+            }`}
+          >
+            <Layers className="w-5 h-5 stroke-[2.2]" />
+            <span className="text-[10px] tracking-tight mt-0.5">Services</span>
+          </a>
+
+          {/* Career */}
+          <a
+            href="#career"
+            onClick={() => setActiveNavTab('career')}
+            className={`flex flex-col items-center justify-center py-2 px-3.5 rounded-[22px] transition-all cursor-pointer ${
+              activeNavTab === 'career'
+                ? 'bg-[#BEEE44] text-slate-950 font-bold shadow-xs'
+                : 'text-slate-600 hover:text-black font-medium'
+            }`}
+          >
+            <Briefcase className="w-5 h-5 stroke-[2.2]" />
+            <span className="text-[10px] tracking-tight mt-0.5">Career</span>
+          </a>
+
+          {/* Gallery */}
+          <a
+            href="#gallery"
+            onClick={() => setActiveNavTab('gallery')}
+            className={`flex flex-col items-center justify-center py-2 px-3.5 rounded-[22px] transition-all cursor-pointer ${
+              activeNavTab === 'gallery'
+                ? 'bg-[#BEEE44] text-slate-950 font-bold shadow-xs'
+                : 'text-slate-600 hover:text-black font-medium'
+            }`}
+          >
+            <ImageIcon className="w-5 h-5 stroke-[2.2]" />
+            <span className="text-[10px] tracking-tight mt-0.5">Gallery</span>
+          </a>
+
+          {/* Contact */}
+          <a
+            href="#contact"
+            onClick={() => setActiveNavTab('contact')}
+            className={`flex flex-col items-center justify-center py-2 px-3.5 rounded-[22px] transition-all cursor-pointer ${
+              activeNavTab === 'contact'
+                ? 'bg-[#BEEE44] text-slate-950 font-bold shadow-xs'
+                : 'text-slate-600 hover:text-black font-medium'
+            }`}
+          >
+            <Mail className="w-5 h-5 stroke-[2.2]" />
+            <span className="text-[10px] tracking-tight mt-0.5">Contact</span>
+          </a>
+        </div>
+      </nav>
 
       {/* Modals */}
       <PolicyModal type={policyModalType} onClose={() => setPolicyModalType(null)} />

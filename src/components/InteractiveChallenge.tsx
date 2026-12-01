@@ -27,7 +27,7 @@ export const InteractiveChallenge: React.FC = () => {
           />
 
           {/* Main Headline */}
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-theme-typo tracking-tight leading-tight max-w-3xl mx-auto">
+          <h2 className="font-sans text-2xl sm:text-4xl md:text-5xl font-extrabold text-theme-typo tracking-tight leading-tight max-w-3xl mx-auto">
             Create a Chatbot in 10 Steps in 10 Mins{' '}
             <span className="text-emerald-500 font-extrabold uppercase inline-block ml-1">
               FREE

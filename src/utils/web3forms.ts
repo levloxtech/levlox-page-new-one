@@ -5,25 +5,59 @@ export interface Web3FormsResponse {
   message: string;
 }
 
-export async function submitWeb3Form(data: Record<string, string | number | boolean | undefined>): Promise<Web3FormsResponse> {
+export async function submitWeb3Form(
+  data: Record<string, string | number | boolean | undefined> | FormData
+): Promise<Web3FormsResponse> {
   try {
-    const payload = {
-      access_key: WEB3FORMS_ACCESS_KEY,
-      ...data,
-    };
+    let response: Response;
 
-    const response = await fetch('https://api.web3forms.com/submit', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
+    if (data instanceof FormData) {
+      if (!data.has('access_key')) {
+        data.append('access_key', WEB3FORMS_ACCESS_KEY);
+      }
+      response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+        },
+        body: data,
+      });
+    } else {
+      const replyEmail =
+        (typeof data.replyto === 'string' && data.replyto) ||
+        (typeof data.email === 'string' && data.email) ||
+        (typeof data['Email Address'] === 'string' && data['Email Address']) ||
+        undefined;
 
-    const result = await response.json();
+      const payload = {
+        access_key: WEB3FORMS_ACCESS_KEY,
+        ...(replyEmail ? { replyto: replyEmail } : {}),
+        ...data,
+      };
+
+      response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+    }
+
+    const rawText = await response.text();
+    let result: { success?: boolean; message?: string } = {};
+    try {
+      result = JSON.parse(rawText);
+    } catch {
+      return {
+        success: false,
+        message: `Unexpected server response (${response.status}). Please try again.`,
+      };
+    }
+
     return {
-      success: response.ok && result.success,
+      success: Boolean(response.ok && result.success),
       message: result.message || (response.ok ? 'Submission successful!' : 'Submission failed.'),
     };
   } catch (error) {

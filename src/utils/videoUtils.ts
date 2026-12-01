@@ -7,87 +7,158 @@ export interface ParsedVideo {
   type: 'gdrive' | 'youtube' | 'direct' | 'none';
   embedUrl: string;
   originalUrl: string;
+  fileId?: string;
+  thumbnailUrl?: string;
+  directViewUrl?: string;
 }
 
+/**
+ * Extracts a clean URL from a string that might be wrapped in quotes or an iframe tag.
+ */
+function extractRawUrl(input: string): string {
+  let cleaned = input.trim();
+
+  // If user pasted an iframe embed code, extract the src attribute
+  const iframeMatch = cleaned.match(/src=["']([^"']+)["']/i);
+  if (iframeMatch && iframeMatch[1]) {
+    cleaned = iframeMatch[1].trim();
+  }
+
+  // Remove surrounding quotes if any
+  cleaned = cleaned.replace(/^["']|["']$/g, '').trim();
+
+  return cleaned;
+}
+
+/**
+ * Parses any video URL (Google Drive, YouTube, or direct MP4/WebM) into a standardized embed format.
+ */
 export function parseVideoUrl(url?: string): ParsedVideo {
   if (!url || !url.trim() || url.includes('1demo-')) {
     return { type: 'none', embedUrl: '', originalUrl: '' };
   }
 
-  const trimmed = url.trim();
+  const cleaned = extractRawUrl(url);
+  if (!cleaned) {
+    return { type: 'none', embedUrl: '', originalUrl: '' };
+  }
 
   // 1. Google Drive Links:
   // Examples:
   // https://drive.google.com/file/d/1a2b3c4d5e/view?usp=sharing
   // https://drive.google.com/file/d/1a2b3c4d5e/preview
+  // https://drive.google.com/file/u/0/d/1a2b3c4d5e/view
   // https://drive.google.com/open?id=1a2b3c4d5e
+  // https://drive.google.com/uc?id=1a2b3c4d5e
   // https://docs.google.com/file/d/1a2b3c4d5e/edit
-  if (trimmed.includes('drive.google.com') || trimmed.includes('docs.google.com')) {
+  if (
+    cleaned.includes('drive.google.com') ||
+    cleaned.includes('docs.google.com') ||
+    cleaned.includes('/file/d/')
+  ) {
     const fileIdMatch =
-      trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
-      trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      cleaned.match(/\/file(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]+)/i) ||
+      cleaned.match(/[?&]id=([a-zA-Z0-9_-]+)/i);
 
     if (fileIdMatch && fileIdMatch[1]) {
       const fileId = fileIdMatch[1];
       return {
         type: 'gdrive',
         embedUrl: `https://drive.google.com/file/d/${fileId}/preview`,
-        originalUrl: trimmed,
+        originalUrl: cleaned,
+        fileId,
+        thumbnailUrl: `https://lh3.googleusercontent.com/d/${fileId}`,
+        directViewUrl: `https://drive.google.com/file/d/${fileId}/view?usp=sharing`,
       };
     }
   }
 
   // 2. YouTube Links:
-  const ytMatch = trimmed.match(
-    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/
+  // Examples:
+  // https://www.youtube.com/watch?v=dQw4w9WgXcQ
+  // https://youtu.be/dQw4w9WgXcQ
+  // https://www.youtube.com/embed/dQw4w9WgXcQ
+  // https://www.youtube.com/shorts/dQw4w9WgXcQ
+  const ytMatch = cleaned.match(
+    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|shorts\/|watch\?.+&v=))([\w-]{11})/i
   );
   if (ytMatch && ytMatch[1]) {
+    const ytId = ytMatch[1];
     return {
       type: 'youtube',
-      embedUrl: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0`,
-      originalUrl: trimmed,
+      embedUrl: `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0`,
+      originalUrl: cleaned,
+      fileId: ytId,
+      thumbnailUrl: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`,
+      directViewUrl: `https://www.youtube.com/watch?v=${ytId}`,
     };
   }
 
   // 3. Direct Video URLs (MP4, WebM, OGG)
-  if (/\.(mp4|webm|ogg)($|\?)/i.test(trimmed)) {
+  if (/\.(mp4|webm|ogg)($|\?)/i.test(cleaned)) {
     return {
       type: 'direct',
-      embedUrl: trimmed,
-      originalUrl: trimmed,
+      embedUrl: cleaned,
+      originalUrl: cleaned,
+      directViewUrl: cleaned,
     };
   }
 
   // Fallback direct
   return {
     type: 'direct',
-    embedUrl: trimmed,
-    originalUrl: trimmed,
+    embedUrl: cleaned,
+    originalUrl: cleaned,
+    directViewUrl: cleaned,
   };
 }
 
 /**
- * Converts a Google Drive link or direct image link into a valid browser image source URL.
+ * Validates whether a URL is a valid video link.
+ */
+export function isValidVideoUrl(url?: string): boolean {
+  if (!url || !url.trim() || url.includes('1demo-')) return false;
+  const parsed = parseVideoUrl(url);
+  return parsed.type !== 'none' && !!parsed.embedUrl;
+}
+
+/**
+ * Converts a Google Drive link, YouTube link, or direct image link into a valid browser image source URL.
  */
 export function parseImageUrl(url?: string): string {
   if (!url || !url.trim() || url.includes('1demo-')) {
     return '';
   }
 
-  const trimmed = url.trim();
+  const cleaned = extractRawUrl(url);
+  if (!cleaned) return '';
 
-  // Google Drive image link conversion:
-  if (trimmed.includes('drive.google.com') || trimmed.includes('docs.google.com')) {
+  // 1. Google Drive image link conversion:
+  if (
+    cleaned.includes('drive.google.com') ||
+    cleaned.includes('docs.google.com') ||
+    cleaned.includes('googleusercontent.com') ||
+    cleaned.includes('/file/d/')
+  ) {
     const fileIdMatch =
-      trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
-      trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      cleaned.match(/\/file(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]+)/i) ||
+      cleaned.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i) ||
+      cleaned.match(/[?&]id=([a-zA-Z0-9_-]+)/i);
 
     if (fileIdMatch && fileIdMatch[1]) {
       const fileId = fileIdMatch[1];
-      // Google's official fast thumbnail CDN for public files
-      return `https://drive.google.com/thumbnail?id=${fileId}&sz=w1920`;
+      // Google's official fast CDN for image thumbnails
+      return `https://lh3.googleusercontent.com/d/${fileId}`;
     }
   }
 
-  return trimmed;
+  // 2. YouTube link to thumbnail conversion:
+  const ytMatch = cleaned.match(
+    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|shorts\/|watch\?.+&v=))([\w-]{11})/i
+  );
+  if (ytMatch && ytMatch[1]) {
+    return `https://img.youtube.com/vi/${ytMatch[1]}/maxresdefault.jpg`;
+  }
+
+  return cleaned;
 }

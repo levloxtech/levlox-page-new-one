@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import {
   ArrowUpRight,
   ExternalLink,
@@ -9,8 +9,6 @@ import {
   LifeBuoy,
   Rocket,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
@@ -26,16 +24,6 @@ export const ProgramIntroduction: React.FC<ProgramIntroductionProps> = ({
 }) => {
   const { currentMember } = useTheme();
   const navigate = useNavigate();
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-  const scroll = (direction: 'left' | 'right') => {
-    if (!scrollContainerRef.current) return;
-    const scrollAmount = 265;
-    scrollContainerRef.current.scrollBy({
-      left: direction === 'left' ? -scrollAmount : scrollAmount,
-      behavior: 'smooth',
-    });
-  };
 
   const scrollToElement = (id: string) => {
     const el = document.getElementById(id);
@@ -47,10 +35,12 @@ export const ProgramIntroduction: React.FC<ProgramIntroductionProps> = ({
   const programPillars = [
     {
       id: 'curriculum',
-      badge: '★ 45-Day Track',
+      badge: '45-Day Track',
       title: 'Curriculum',
       subtitle: '9 Industrial Phases • 45 Days',
-      image: '/transformer-architecture.png',
+      image: '/projects/01-Curriculum.png',
+      frameBg: '#FFFFFF',
+      framePadding: 'p-2.5',
       spec1: '9 Phases',
       spec1Icon: BookOpen,
       spec2: '45 Days',
@@ -64,11 +54,13 @@ export const ProgramIntroduction: React.FC<ProgramIntroductionProps> = ({
     },
     {
       id: 'projects',
-      badge: '★ 10 Systems',
+      badge: '11 Systems',
       title: 'Projects',
-      subtitle: '10 Corporate Systems',
-      image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80',
-      spec1: '10 Systems',
+      subtitle: '11 Corporate Systems',
+      image: '/projects/02-Projects.png',
+      frameBg: '#181818',
+      framePadding: 'p-1',
+      spec1: '11 Systems',
       spec1Icon: Layers,
       spec2: 'Docker Ready',
       spec2Icon: CheckCircle2,
@@ -81,10 +73,12 @@ export const ProgramIntroduction: React.FC<ProgramIntroductionProps> = ({
     },
     {
       id: 'coaching',
-      badge: '★ Live 1:1',
+      badge: 'Live 1:1',
       title: 'Coaching',
       subtitle: '1-on-1 & Cohort Mentorship',
-      image: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=800&q=80',
+      image: '/projects/03-coaching-1-on-1.png',
+      frameBg: '#202124',
+      framePadding: 'p-1',
       spec1: 'Live Zoom',
       spec1Icon: Video,
       spec2: 'PR Audits',
@@ -95,10 +89,12 @@ export const ProgramIntroduction: React.FC<ProgramIntroductionProps> = ({
     },
     {
       id: 'portal',
-      badge: '★ 24/7 Access',
+      badge: '24/7 Access',
       title: 'Portal',
       subtitle: '24/7 Engineering Dashboard',
       image: '/portal1.png',
+      frameBg: '#F8FAFC',
+      framePadding: 'p-2',
       spec1: 'GPU Compute',
       spec1Icon: Laptop,
       spec2: 'Live Synced',
@@ -109,10 +105,12 @@ export const ProgramIntroduction: React.FC<ProgramIntroductionProps> = ({
     },
     {
       id: 'support',
-      badge: '★ < 2h SLA',
+      badge: '< 2h SLA',
       title: 'Support',
       subtitle: 'Async PRs & Instant Debugging',
       image: '/support-system.png',
+      frameBg: '#111B21',
+      framePadding: 'p-1.5',
       spec1: '< 2h SLA',
       spec1Icon: LifeBuoy,
       spec2: '7 Days/Wk',
@@ -123,10 +121,12 @@ export const ProgramIntroduction: React.FC<ProgramIntroductionProps> = ({
     },
     {
       id: 'students-projects',
-      badge: '★ Live Apps',
+      badge: 'Live Apps',
       title: 'Student Projects',
       subtitle: 'Production Cloud Deployment',
-      image: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=800&q=80',
+      image: '/projects/06-students-projects.png',
+      frameBg: '#181818',
+      framePadding: 'p-1',
       spec1: '6 Live Apps',
       spec1Icon: Rocket,
       spec2: 'Source Code',
@@ -142,7 +142,7 @@ export const ProgramIntroduction: React.FC<ProgramIntroductionProps> = ({
   ];
 
   return (
-    <section id="program" className="py-16 sm:py-20 bg-theme-bg relative border-t border-theme-border transition-colors duration-300">
+    <section id="program" className="py-14 sm:py-20 bg-theme-bg relative border-t border-theme-border transition-colors duration-300">
       {/* Background glow */}
       <div
         className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] blur-[150px] rounded-full pointer-events-none -z-10 opacity-30"
@@ -152,8 +152,8 @@ export const ProgramIntroduction: React.FC<ProgramIntroductionProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-12">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-theme-typo tracking-tight uppercase leading-tight">
-            Become An Agentic AI Engineer In{' '}
+          <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-theme-typo tracking-tight leading-tight">
+            Become an Agentic AI Engineer in{' '}
             <span style={{ color: currentMember.colors.dominant }}>
               45 Days
             </span>
@@ -163,39 +163,8 @@ export const ProgramIntroduction: React.FC<ProgramIntroductionProps> = ({
           </p>
         </div>
 
-        {/* Mobile Swipe Hint & Controls (< md screens) */}
-        <div className="flex md:hidden items-center justify-between text-xs font-mono text-theme-textMuted mb-3 px-1">
-          <span className="flex items-center gap-1.5 font-medium text-[11px]">
-            <span>Swipe sideways to explore all 6</span>
-            <span className="text-xs">&rarr;</span>
-          </span>
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => scroll('left')}
-              className="w-7 h-7 rounded-full bg-theme-surface border border-theme-border flex items-center justify-center text-theme-typo shadow-2xs active:scale-95"
-              aria-label="Scroll pillars left"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => scroll('right')}
-              className="w-7 h-7 rounded-full bg-theme-surface border border-theme-border flex items-center justify-center text-theme-typo shadow-2xs active:scale-95"
-              aria-label="Scroll pillars right"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* 6 Visual Cards — Compact, Well-Proportioned, Perfectly Scaled for Mobile & Desktop */}
-        <div
-          ref={scrollContainerRef}
-          className="flex md:grid md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5 lg:gap-6 overflow-x-auto md:overflow-visible scroll-smooth pb-4 md:pb-0 -mx-4 px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0 select-none snap-x snap-mandatory"
-          style={{
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none',
-          }}
-        >
+        {/* 6 Showcase Cards — Full Responsive Grid (1-col Mobile, 2-col Tablet, 3-col Desktop) with Unobstructed Screenshots */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
           {programPillars.map((pillar) => {
             const Icon1 = pillar.spec1Icon;
             const Icon2 = pillar.spec2Icon;
@@ -203,71 +172,97 @@ export const ProgramIntroduction: React.FC<ProgramIntroductionProps> = ({
             return (
               <div
                 key={pillar.id}
+                role="button"
+                tabIndex={0}
                 onClick={pillar.onClick}
-                className="group relative rounded-[20px] sm:rounded-[24px] overflow-hidden shadow-md border border-black/10 bg-slate-900 w-[225px] sm:w-[250px] md:w-auto h-[305px] sm:h-[325px] md:h-[335px] flex-shrink-0 md:flex-shrink snap-center flex flex-col justify-between cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:shadow-xl select-none"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    pillar.onClick();
+                  }
+                }}
+                className="group relative rounded-2xl overflow-hidden bg-theme-surface border border-theme-border shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col justify-between"
               >
-                {/* Full-Card Background Image */}
-                <img
-                  src={pillar.image}
-                  alt={pillar.title}
-                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                />
-
-                {/* Subtle dark vignette on top */}
-                <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-transparent pointer-events-none" />
-
-                {/* Top Floating Pill Badge & Circular Arrow Button */}
-                <div className="relative z-10 p-3 sm:p-3.5 flex items-center justify-between">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-slate-900 text-[10px] font-mono font-bold shadow-xs">
-                    <span className="text-amber-500">★</span>
-                    <span>{pillar.badge.replace('★ ', '')}</span>
-                  </div>
-
-                  <div className="w-7 h-7 rounded-full bg-white/90 backdrop-blur-md text-slate-900 flex items-center justify-center shadow-xs group-hover:scale-110 group-hover:bg-white transition-all">
-                    {pillar.isExternalPage ? (
-                      <ExternalLink className="w-3.5 h-3.5 text-slate-900" />
-                    ) : (
-                      <ArrowUpRight className="w-3.5 h-3.5 text-slate-900" />
-                    )}
-                  </div>
+                {/* Clean Top Image Showcase Window — Zero Obscuring Overlays */}
+                <div
+                  className={`relative w-full aspect-[16/10] overflow-hidden border-b border-theme-border/80 flex items-center justify-center ${pillar.framePadding}`}
+                  style={{ backgroundColor: pillar.frameBg }}
+                >
+                  <img
+                    src={pillar.image}
+                    alt={pillar.title}
+                    loading="lazy"
+                    className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                  />
                 </div>
 
-                {/* Bottom Frosted Glass Overlay (Sleek, Proportional & Editorial) */}
-                <div className="relative z-10 p-3 sm:p-3.5 bg-gradient-to-t from-black/95 via-black/80 via-55% to-transparent backdrop-blur-[3px] text-white flex flex-col justify-end">
-                  {/* Name / Title */}
-                  <h3 className="text-base sm:text-lg font-extrabold text-white tracking-tight leading-snug drop-shadow-sm">
-                    {pillar.title}
-                  </h3>
+                {/* Crisp Editorial Details Body */}
+                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3 bg-theme-surface">
+                  <div>
+                    {/* Badge + Action Row */}
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <span
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold border"
+                        style={{
+                          backgroundColor: currentMember.colors.surfaceMuted,
+                          borderColor: currentMember.colors.supporting,
+                          color: currentMember.colors.dominant,
+                        }}
+                      >
+                        <span className="text-amber-500">★</span>
+                        <span>{pillar.badge}</span>
+                      </span>
 
-                  {/* Subtitle */}
-                  <p
-                    className="text-[10px] sm:text-[11px] font-mono font-bold mt-0.5 line-clamp-1 drop-shadow-sm"
-                    style={{ color: currentMember.colors.dominant }}
-                  >
-                    {pillar.subtitle}
-                  </p>
+                      <span
+                        className="w-8 h-8 rounded-full border border-theme-border bg-theme-bg flex items-center justify-center transition-all group-hover:scale-110"
+                        style={{ color: currentMember.colors.dominant }}
+                      >
+                        {pillar.isExternalPage ? (
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        ) : (
+                          <ArrowUpRight className="w-4 h-4" />
+                        )}
+                      </span>
+                    </div>
 
-                  {/* Middle Specs with Divider */}
-                  <div className="flex items-center gap-2 text-[10px] text-white/90 font-mono mt-1.5 pt-1.5 border-t border-white/20">
-                    <div className="flex items-center gap-1">
-                      <Icon1 className="w-3 h-3 text-emerald-400 flex-shrink-0" />
-                      <span className="font-semibold">{pillar.spec1}</span>
-                    </div>
-                    <span className="text-white/30 font-sans">|</span>
-                    <div className="flex items-center gap-1">
-                      <Icon2 className="w-3 h-3 text-purple-300 flex-shrink-0" />
-                      <span className="font-semibold">{pillar.spec2}</span>
-                    </div>
+                    {/* Title & Subtitle */}
+                    <h3 className="text-lg font-extrabold text-theme-typo tracking-tight leading-snug">
+                      {pillar.title}
+                    </h3>
+                    <p
+                      className="text-xs font-mono font-semibold mt-0.5 line-clamp-1"
+                      style={{ color: currentMember.colors.dominant }}
+                    >
+                      {pillar.subtitle}
+                    </p>
                   </div>
 
-                  {/* Bottom Attribution Line */}
-                  <div className="mt-1.5 pt-1 text-[9px] text-white/70 font-mono flex items-center justify-between border-t border-white/10">
-                    <span>
-                      By &bull; <strong className="text-white font-sans underline underline-offset-2">{pillar.author}</strong>
-                    </span>
-                    <span className="text-white/60">
-                      {pillar.role}
-                    </span>
+                  {/* Specs & Attribution Footer */}
+                  <div className="pt-3 border-t border-theme-border/80 space-y-2">
+                    <div className="flex items-center gap-2.5 text-xs text-theme-typo font-mono">
+                      <div className="flex items-center gap-1.5">
+                        <Icon1 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                        <span className="font-semibold">{pillar.spec1}</span>
+                      </div>
+                      <span className="text-theme-border font-sans">|</span>
+                      <div className="flex items-center gap-1.5">
+                        <Icon2
+                          className="w-3.5 h-3.5 flex-shrink-0"
+                          style={{ color: currentMember.colors.dominant }}
+                        />
+                        <span className="font-semibold">{pillar.spec2}</span>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-theme-border/50 text-[11px] text-theme-textMuted font-mono flex items-center justify-between gap-2">
+                      <span className="truncate">
+                        By &bull;{' '}
+                        <strong className="text-theme-typo font-sans underline underline-offset-2">
+                          {pillar.author}
+                        </strong>
+                      </span>
+                      <span className="flex-shrink-0">{pillar.role}</span>
+                    </div>
                   </div>
                 </div>
               </div>

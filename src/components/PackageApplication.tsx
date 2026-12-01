@@ -3,6 +3,8 @@ import {
   CheckCircle2,
   ArrowRight,
   Sparkles,
+  Check,
+  X,
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { submitWeb3Form } from '../utils/web3forms';
@@ -36,31 +38,25 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
     {
       id: '1 TO FOUR',
       title: '1 TO FOUR',
-      tagline: 'Ultra-Intensive Mentorship Cohort',
-      ratio: `1 Senior Architect (${currentMember.memberName}) : 4 Engineers`,
-      badge: 'RECOMMENDED FOR ACCELERATION',
-      description:
-        `High-touch direct sprint reviews with ${currentMember.memberName}, dedicated architectural feedback on every PR, private Slack channel, and personalized capstone guidance.`,
+      ratio: `1 Mentor (${currentMember.memberName}) : 4 Engineers`,
+      badge: 'RECOMMENDED',
       highlights: [
-        `Max 4 engineers per dedicated mentor (${currentMember.memberName})`,
-        'Direct PR code auditing & weekly 1:1 calls',
-        'Priority SLA on framework and debugging support',
-        'Custom corporate capstone system design',
+        'Max 4 engineers per cohort',
+        'Weekly 1:1 calls & PR code audits',
+        'Priority debugging support',
+        'Corporate capstone architecture',
       ],
     },
     {
       id: 'WAITING LIST',
       title: 'WAITING LIST',
-      tagline: 'Next Cohort Early Access',
-      ratio: `Priority Admission Queue for ${currentMember.memberName}'s Upcoming Cohort`,
-      badge: 'PRIORITY ADMISSION QUEUE',
-      description:
-        'Current cohort seats are strictly capped to maintain 1:1 architectural auditing quality. Join the priority waitlist to secure early access and registration priority for the upcoming batch.',
+      ratio: 'Priority Access • Upcoming Batch',
+      badge: 'NEXT COHORT',
       highlights: [
-        'Priority notification 48 hours before public enrollment opens',
-        'Guaranteed seat reservation for upcoming 45-day cohort',
-        `Direct profile review by ${currentMember.memberName}'s admissions team`,
-        'Immediate access to prep materials & prerequisites repository',
+        '48h early enrollment access',
+        'Guaranteed upcoming cohort seat',
+        'Profile review by admissions',
+        'Instant prep materials access',
       ],
     },
   ] as const;
@@ -144,35 +140,35 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-14">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-theme-surface border border-theme-border shadow-sm mb-4">
             <Sparkles className="w-3.5 h-3.5" style={{ color: currentMember.colors.dominant }} />
             <span
               className="text-xs font-mono font-medium uppercase tracking-wider"
               style={{ color: currentMember.colors.dominant }}
             >
-              Transformational Application Funnel • {currentMember.memberName} Edition
+              Apply Now • {currentMember.memberName}
             </span>
           </div>
 
-          {/* Wireframe Main Headline */}
-          <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-theme-typo tracking-tight uppercase leading-tight">
-            Enroll For Agentic AI Experience And Get{' '}
+          <h2 className="font-sans text-2xl sm:text-4xl md:text-5xl font-extrabold text-theme-typo tracking-tight leading-tight">
+            <span className="block sm:whitespace-nowrap">Enroll for Agentic AI</span>
             <span
+              className="block mt-1 sm:whitespace-nowrap"
               style={{
                 color: currentMember.colors.dominant,
               }}
             >
-              Industry-Ready Resources For Free
+              &amp; Get Free Resources
             </span>
           </h2>
-          <p className="mt-4 text-theme-textMuted text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            Select your preferred learning structure below, then complete the application form to secure your strategy call with {currentMember.memberName}&apos;s team.
+          <p className="mt-3 text-theme-textMuted text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            Choose a track below and submit your details.
           </p>
         </div>
 
         {/* PACKAGE SELECTION CARDS: "1 TO FOUR" and "WAITING LIST" */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 mb-10 sm:mb-12">
           {packages.map((pkg) => {
             const isSelected = selectedPackage === pkg.id;
 
@@ -180,7 +176,7 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
               <div
                 key={pkg.id}
                 onClick={() => setSelectedPackage(pkg.id)}
-                className={`cursor-pointer relative rounded-2xl p-7 transition-all duration-300 border flex flex-col justify-between shadow-sm ${
+                className={`cursor-pointer relative rounded-2xl p-6 sm:p-7 transition-all duration-300 border flex flex-col justify-between shadow-sm ${
                   isSelected ? 'border-2 scale-[1.01] shadow-xl' : 'bg-theme-surface border-theme-border hover:bg-theme-surface-muted/60'
                 }`}
                 style={{
@@ -189,7 +185,7 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
                 }}
               >
                 <div>
-                  <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center justify-between mb-3.5">
                     <span
                       className="text-xs font-mono font-bold tracking-widest uppercase px-2.5 py-1 rounded-md border"
                       style={{
@@ -212,21 +208,17 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
                   </div>
 
                   {/* Package Label */}
-                  <h3 className="text-2xl font-extrabold text-theme-typo mb-1 font-mono">
-                    {pkg.title}
+                  <h3 className="text-2xl font-extrabold text-theme-typo mb-1 font-sans tracking-tight">
+                    {pkg.id === '1 TO FOUR' ? '1 to Four Cohort' : 'Waiting List'}
                   </h3>
-                  <div className="text-xs font-semibold mb-3" style={{ color: currentMember.colors.dominant }}>
-                    {pkg.tagline} • {pkg.ratio}
+                  <div className="text-xs font-semibold mb-4" style={{ color: currentMember.colors.dominant }}>
+                    {pkg.ratio}
                   </div>
 
-                  <p className="text-xs text-theme-textMuted leading-relaxed mb-6">
-                    {pkg.description}
-                  </p>
-
-                  <div className="space-y-2 pt-2 border-t border-theme-border">
+                  <div className="space-y-2.5 pt-3.5 border-t border-theme-border">
                     {pkg.highlights.map((h, hIdx) => (
-                      <div key={hIdx} className="flex items-center gap-2 text-xs text-theme-typo font-medium">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                      <div key={hIdx} className="flex items-center gap-2 text-xs sm:text-sm text-theme-typo font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                         <span>{h}</span>
                       </div>
                     ))}
@@ -235,17 +227,17 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
 
                 <div className="mt-6 pt-4 border-t border-theme-border flex items-center justify-between">
                   <span className="text-xs font-mono text-theme-textMuted font-medium">
-                    {isSelected ? '✓ Currently Selected' : 'Click to select this track'}
+                    {isSelected ? '✓ Selected' : 'Tap to select'}
                   </span>
                   <span
-                    className={`text-xs font-bold uppercase tracking-wider py-1.5 px-3 rounded-lg ${
+                    className={`text-xs font-bold py-1.5 px-3.5 rounded-lg ${
                       isSelected ? 'text-white' : 'bg-theme-surface border border-theme-border text-theme-typo'
                     }`}
                     style={{
                       backgroundColor: isSelected ? currentMember.colors.dominant : undefined,
                     }}
                   >
-                    {isSelected ? 'Active Selection' : 'Select'}
+                    {isSelected ? 'Selected' : 'Select'}
                   </span>
                 </div>
               </div>
@@ -321,11 +313,11 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="border-b border-theme-border pb-4 mb-6">
-                <h3 className="text-lg sm:text-xl font-extrabold text-theme-typo uppercase font-mono tracking-wide">
+                <h3 className="text-lg sm:text-xl font-extrabold text-theme-typo font-sans tracking-tight">
                   Candidate Application &mdash; {currentMember.memberName} Cohort
                 </h3>
                 <p className="text-xs sm:text-sm text-theme-textMuted mt-1">
-                  We maintain strict cohort quality. Please answer honestly so we can evaluate your readiness.
+                  Please share your details below so our team can schedule your call.
                 </p>
               </div>
 
@@ -333,8 +325,8 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                 {/* 1. Name */}
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-theme-typo mb-2 font-bold">
-                    1. Name <span className="text-red-500">*</span>
+                  <label className="block text-xs sm:text-sm font-sans text-theme-typo mb-2 font-semibold">
+                    1. Full Name <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -350,8 +342,8 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
 
                 {/* 2. Phone */}
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-theme-typo mb-2 font-bold">
-                    2. Phone <span className="text-red-500">*</span>
+                  <label className="block text-xs sm:text-sm font-sans text-theme-typo mb-2 font-semibold">
+                    2. Phone Number <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="tel"
@@ -367,8 +359,8 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
 
                 {/* 3. Email */}
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-theme-typo mb-2 font-bold">
-                    3. Email <span className="text-red-500">*</span>
+                  <label className="block text-xs sm:text-sm font-sans text-theme-typo mb-2 font-semibold">
+                    3. Email Address <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="email"
@@ -387,7 +379,7 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 {/* 4. Work Experience */}
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-theme-typo mb-2 font-bold">
+                  <label className="block text-xs sm:text-sm font-sans text-theme-typo mb-2 font-semibold">
                     4. Work Experience <span className="text-red-500">*</span>
                   </label>
                   <select
@@ -410,8 +402,8 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
 
                 {/* 5. What is your current LPA */}
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-theme-typo mb-2 font-bold">
-                    5. What is your current LPA? <span className="text-red-500">*</span>
+                  <label className="block text-xs sm:text-sm font-sans text-theme-typo mb-2 font-semibold">
+                    5. Current Compensation (LPA) <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -430,14 +422,14 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
                 {/* 6. Can you spend 2 hours daily? */}
                 <div className="p-4 rounded-xl bg-theme-surface-muted/40 border border-theme-border">
-                  <label className="block text-xs font-mono uppercase tracking-wider text-theme-typo mb-3 font-bold">
+                  <label className="block text-xs sm:text-sm font-sans text-theme-typo mb-3 font-semibold">
                     6. Can you spend 2 hours daily? <span className="text-red-500">*</span>
                   </label>
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
                       onClick={() => setFormData({ ...formData, spend2HoursDaily: 'yes' })}
-                      className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                      className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                         formData.spend2HoursDaily === 'yes'
                           ? 'border-2 shadow-sm text-white'
                           : 'bg-theme-surface border-theme-border text-theme-textMuted hover:text-theme-typo'
@@ -447,32 +439,34 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
                         borderColor: formData.spend2HoursDaily === 'yes' ? currentMember.colors.dominant : undefined,
                       }}
                     >
-                      &check; Yes, I Can
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Yes, I Can</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setFormData({ ...formData, spend2HoursDaily: 'no' })}
-                      className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                      className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                         formData.spend2HoursDaily === 'no'
                           ? 'border-red-500 bg-red-50 text-red-700 border-2'
                           : 'bg-theme-surface border-theme-border text-theme-textMuted hover:text-theme-typo'
                       }`}
                     >
-                      &times; Unsure / Limited
+                      <X className="w-3.5 h-3.5" />
+                      <span>Unsure / Limited</span>
                     </button>
                   </div>
                 </div>
 
                 {/* 7. Will you be able to invest in yourself to upskill your career? */}
                 <div className="p-4 rounded-xl bg-theme-surface-muted/40 border border-theme-border">
-                  <label className="block text-xs font-mono uppercase tracking-wider text-theme-typo mb-3 font-bold">
-                    7. Will you be able to invest in yourself? <span className="text-red-500">*</span>
+                  <label className="block text-xs sm:text-sm font-sans text-theme-typo mb-3 font-semibold">
+                    7. Ready to invest in upskilling? <span className="text-red-500">*</span>
                   </label>
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
                       onClick={() => setFormData({ ...formData, investInCareer: 'yes' })}
-                      className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                      className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                         formData.investInCareer === 'yes'
                           ? 'border-2 shadow-sm text-white'
                           : 'bg-theme-surface border-theme-border text-theme-textMuted hover:text-theme-typo'
@@ -482,18 +476,20 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
                         borderColor: formData.investInCareer === 'yes' ? currentMember.colors.dominant : undefined,
                       }}
                     >
-                      &check; Yes, Absolutely
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Yes, Absolutely</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setFormData({ ...formData, investInCareer: 'no' })}
-                      className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                      className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                         formData.investInCareer === 'no'
                           ? 'border-amber-500 bg-amber-50 text-amber-800 border-2'
                           : 'bg-theme-surface border-theme-border text-theme-textMuted hover:text-theme-typo'
                       }`}
                     >
-                      &times; Looking for free only
+                      <X className="w-3.5 h-3.5" />
+                      <span>Free resources only</span>
                     </button>
                   </div>
                 </div>
@@ -509,11 +505,11 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
                     className="mt-1 w-4 h-4 rounded text-purple-600 focus:ring-purple-500"
                   />
                   <div className="text-xs text-theme-typo">
-                    <span className="font-bold uppercase font-mono block">
-                      8. IF WE DIDN&apos;T FULFILL YOUR NEEDS, WILL YOU ACCEPT OUR REFUND POLICY?
+                    <span className="font-semibold font-sans text-xs sm:text-sm block">
+                      8. Accept our 45-day money-back guarantee policy?
                     </span>
                     <span className="text-theme-textMuted block mt-0.5 font-normal leading-relaxed">
-                      I understand and agree to the 45-day money-back guarantee policy terms. If {currentMember.memberName}&apos;s cohort fails to deliver the promised industrial curriculum and milestones, my investment is 100% refundable.
+                      I agree to the 45-day money-back guarantee. If {currentMember.memberName}&apos;s cohort fails to deliver the promised curriculum and milestones, my tuition is 100% refundable.
                     </span>
                   </div>
                 </label>
@@ -528,11 +524,11 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
                 </div>
               )}
 
-              {/* CTA: "BOOK MY CALL" */}
+              {/* CTA: "Book My Call" */}
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-4.5 sm:py-5 rounded-xl text-white font-extrabold text-sm sm:text-base tracking-widest uppercase transition-all shadow-xl flex items-center justify-center gap-3 disabled:opacity-60 hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+                className="w-full py-4.5 sm:py-5 rounded-xl text-white font-bold text-sm sm:text-base tracking-wide transition-all shadow-xl flex items-center justify-center gap-3 disabled:opacity-60 hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
                 style={{ backgroundColor: currentMember.colors.dominant }}
               >
                 {isSubmitting ? (
@@ -548,12 +544,12 @@ export const PackageApplication: React.FC<PackageApplicationProps> = ({
                 )}
               </button>
 
-              <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-xs text-theme-textMuted font-mono text-center font-medium pt-2">
-                <span>&bull; Confidential Admissions</span>
+              <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-xs text-theme-textMuted font-sans text-center font-medium pt-2">
+                <span>Confidential Admissions</span>
                 <span>&bull;</span>
                 <span>1-on-1 Profile Strategy</span>
                 <span>&bull;</span>
-                <span>Selected Track: <strong className="text-theme-typo">{selectedPackage}</strong></span>
+                <span>Selected Track: <strong className="text-theme-typo">{selectedPackage === '1 TO FOUR' ? '1 to Four Cohort' : 'Waiting List'}</strong></span>
               </div>
             </form>
           )}

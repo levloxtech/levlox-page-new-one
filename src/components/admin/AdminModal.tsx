@@ -17,7 +17,6 @@ import {
   Play,
   CheckCircle,
   Film,
-  Link as LinkIcon,
   Sparkles,
   Info,
   CheckCircle2,
@@ -25,6 +24,8 @@ import {
 import { useAdminContent, type TrainerContent } from '../../context/AdminContentContext';
 import { MEMBERS_DATA } from '../../data/membersData';
 import { parseVideoUrl, parseImageUrl } from '../../utils/videoUtils';
+import { MediaInputControl } from './MediaInputControl';
+import { AdaptiveThumbnail } from '../AdaptiveThumbnail';
 import type { TestimonialItem } from '../../data/testimonialsData';
 
 export const AdminModal: React.FC = () => {
@@ -37,6 +38,8 @@ export const AdminModal: React.FC = () => {
     getContent,
     updateContent,
     resetContent,
+    syncToServer,
+    syncStatus,
     selectedTrainerId,
     setSelectedTrainerId,
   } = useAdminContent();
@@ -84,17 +87,17 @@ export const AdminModal: React.FC = () => {
   const handleSave = () => {
     updateContent(selectedTrainerId, formData);
     const trainerName = MEMBERS_DATA[selectedTrainerId]?.memberName || 'Trainer';
-    setSaveToast(`Settings saved successfully for ${trainerName}! Landing page updated.`);
+    setSaveToast(`Settings saved & broadcasted live! All laptops and phones will see ${trainerName}'s updates.`);
     setTimeout(() => {
       setSaveToast(null);
-    }, 3500);
+    }, 4000);
   };
 
   const handleReset = () => {
     if (window.confirm('Reset this trainer back to default factory content?')) {
       resetContent(selectedTrainerId);
       setFormData(getContent(selectedTrainerId));
-      setSaveToast('Reset to default content.');
+      setSaveToast('Reset to default content and broadcasted.');
       setTimeout(() => setSaveToast(null), 3000);
     }
   };
@@ -104,6 +107,8 @@ export const AdminModal: React.FC = () => {
     const updated = formData.testimonials.filter((t) => t.id !== id);
     setFormData({ ...formData, testimonials: updated });
     updateContent(selectedTrainerId, { testimonials: updated });
+    setSaveToast('Testimonial deleted and updated across all devices.');
+    setTimeout(() => setSaveToast(null), 3000);
   };
 
   const handleSaveTestimonial = (testimonial: TestimonialItem) => {
@@ -117,6 +122,8 @@ export const AdminModal: React.FC = () => {
     updateContent(selectedTrainerId, { testimonials: updated });
     setEditingTestimonial(null);
     setIsAddingNewTestimonial(false);
+    setSaveToast('Testimonial saved & broadcasted to all laptops and mobile devices!');
+    setTimeout(() => setSaveToast(null), 3500);
   };
 
   const currentMember = MEMBERS_DATA[selectedTrainerId] || MEMBERS_DATA.mine;
@@ -127,6 +134,12 @@ export const AdminModal: React.FC = () => {
       return {
         label: 'Animated Canvas Active',
         color: 'bg-purple-50 text-purple-700 border-purple-200',
+      };
+    }
+    if (url.startsWith('/uploads/') || url.startsWith('blob:')) {
+      return {
+        label: 'Direct Uploaded MP4 (Native 1080P)',
+        color: 'bg-emerald-50 text-emerald-800 border-emerald-300',
       };
     }
     const parsed = parseVideoUrl(url);
@@ -144,7 +157,7 @@ export const AdminModal: React.FC = () => {
     }
     if (parsed.type === 'direct') {
       return {
-        label: 'Direct MP4 Ready',
+        label: 'Direct MP4 Stream Ready',
         color: 'bg-blue-50 text-blue-700 border-blue-200',
       };
     }
@@ -278,6 +291,16 @@ export const AdminModal: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2.5">
+              {/* Multi-Device Live Server Sync Indicator */}
+              <div
+                onClick={() => syncToServer()}
+                className="cursor-pointer hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold shadow-xs hover:bg-emerald-100 transition-colors"
+                title="Click to force re-sync with host server"
+              >
+                <span className={`w-2 h-2 rounded-full ${syncStatus === 'saving' ? 'bg-amber-500 animate-ping' : 'bg-emerald-500 animate-pulse'}`} />
+                <span>{syncStatus === 'saving' ? 'Syncing...' : 'Multi-Device Sync Active'}</span>
+              </div>
+
               <a
                 href={currentMember.route}
                 target="_blank"
@@ -422,89 +445,27 @@ export const AdminModal: React.FC = () => {
                 </div>
 
                 <div className="bg-white border border-[#E3DCF0] rounded-2xl p-5 shadow-sm space-y-5">
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-semibold text-[#2D223B] flex items-center gap-1.5">
-                        <LinkIcon className="w-3.5 h-3.5 text-purple-600" />
-                        <span>Google Drive Link / Video URL</span>
-                      </label>
-                      <span className="text-[11px] text-slate-500 font-sans">
-                        Tip: In Google Drive, choose &ldquo;Anyone with link can view&rdquo;
-                      </span>
-                    </div>
+                  {/* Hero Masterclass Video (Google Drive Link or Upload File) */}
+                  <MediaInputControl
+                    label="Hero Masterclass Video"
+                    type="video"
+                    value={formData.heroVideoUrl}
+                    onChange={(url) => setFormData({ ...formData, heroVideoUrl: url })}
+                    placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
+                    tip="Choose Google Drive link or direct video file upload. Uploaded MP4 videos play seamlessly in full screen on mobile."
+                    accentColor="#8B5CF6"
+                  />
 
-                    <div className="relative">
-                      <input
-                        type="url"
-                        value={formData.heroVideoUrl}
-                        onChange={(e) =>
-                          setFormData({ ...formData, heroVideoUrl: e.target.value })
-                        }
-                        placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
-                        className="w-full pl-4 pr-24 py-3 bg-[#FAF9FC] border border-[#DDD5EB] rounded-xl text-sm text-[#2D223B] placeholder-slate-400 focus:outline-none focus:border-purple-600 focus:bg-white focus:ring-4 focus:ring-purple-500/10 font-mono transition-all"
-                      />
-                      {formData.heroVideoUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setFormData({ ...formData, heroVideoUrl: '' })}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 px-2.5 py-1 text-xs text-slate-600 hover:text-slate-900 bg-slate-200/70 hover:bg-slate-200 rounded-lg transition-colors font-medium"
-                        >
-                          Clear
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Google Drive Video Thumbnail Input */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-semibold text-[#2D223B] flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-                        <span>Video Thumbnail (Google Drive Link or Image URL)</span>
-                      </label>
-                      <span className="text-[11px] text-slate-500 font-sans">
-                        Auto-converts Google Drive image links to HD cover
-                      </span>
-                    </div>
-
-                    <div className="relative">
-                      <input
-                        type="url"
-                        value={formData.heroThumbnailUrl || ''}
-                        onChange={(e) =>
-                          setFormData({ ...formData, heroThumbnailUrl: e.target.value })
-                        }
-                        placeholder="https://drive.google.com/file/d/.../view?usp=sharing or image link"
-                        className="w-full pl-4 pr-24 py-3 bg-[#FAF9FC] border border-[#DDD5EB] rounded-xl text-sm text-[#2D223B] placeholder-slate-400 focus:outline-none focus:border-purple-600 focus:bg-white focus:ring-4 focus:ring-purple-500/10 font-mono transition-all"
-                      />
-                      {formData.heroThumbnailUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setFormData({ ...formData, heroThumbnailUrl: '' })}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 px-2.5 py-1 text-xs text-slate-600 hover:text-slate-900 bg-slate-200/70 hover:bg-slate-200 rounded-lg transition-colors font-medium"
-                        >
-                          Clear
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Instant Thumbnail Preview Chip if provided */}
-                    {formData.heroThumbnailUrl && (
-                      <div className="mt-2.5 flex items-center gap-3 p-2 bg-purple-50/70 border border-purple-100 rounded-xl">
-                        <img
-                          src={parseImageUrl(formData.heroThumbnailUrl)}
-                          alt="Thumbnail preview"
-                          className="w-16 h-10 rounded-lg object-cover border border-purple-200 shadow-xs"
-                          onError={(e) => {
-                            (e.currentTarget as HTMLElement).style.display = 'none';
-                          }}
-                        />
-                        <span className="text-xs text-purple-800 font-medium font-sans">
-                          Thumbnail detected &bull; Will display before video plays
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                  {/* Video Thumbnail (Google Drive Link or Upload Image) */}
+                  <MediaInputControl
+                    label="Video Thumbnail Image"
+                    type="image"
+                    value={formData.heroThumbnailUrl || ''}
+                    onChange={(url) => setFormData({ ...formData, heroThumbnailUrl: url })}
+                    placeholder="https://drive.google.com/file/d/.../view?usp=sharing or image link"
+                    tip="Upload a JPG/PNG thumbnail directly, or paste a Google Drive image link. Optimally framed for 16:9 view."
+                    accentColor="#8B5CF6"
+                  />
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -539,7 +500,7 @@ export const AdminModal: React.FC = () => {
                               <iframe
                                 src={parsed.embedUrl}
                                 className="w-full h-full border-0"
-                                allow="autoplay; encrypted-media; fullscreen"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
                                 allowFullScreen
                                 title="Hero Video Preview"
                               />
@@ -567,14 +528,12 @@ export const AdminModal: React.FC = () => {
                           /* Refined Canvas with 100% Bright Thumbnail Preview */
                           <div className="relative w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#18192d] via-[#121324] to-[#0c0d18] text-white">
                             {formData.heroThumbnailUrl ? (
-                              <>
-                                <img
-                                  src={parseImageUrl(formData.heroThumbnailUrl)}
-                                  alt="Cover preview"
-                                  className="absolute inset-0 w-full h-full object-cover brightness-105 pointer-events-none"
-                                />
-                                <div className="absolute top-0 left-0 right-0 h-16 bg-gradient-to-b from-black/50 to-transparent pointer-events-none" />
-                              </>
+                              <AdaptiveThumbnail
+                                src={parseImageUrl(formData.heroThumbnailUrl)}
+                                alt="Cover preview"
+                                tintColor={currentMember.colors.contrastBg}
+                                bottomGradient
+                              />
                             ) : (
                               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/60 pointer-events-none" />
                             )}
@@ -803,26 +762,23 @@ export const AdminModal: React.FC = () => {
                 </div>
 
                 <div className="bg-white border border-[#E3DCF0] rounded-2xl p-5 shadow-sm space-y-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#2D223B] mb-1.5">
-                      Previous Workshop Recording Drive Link / URL
-                    </label>
-                    <input
-                      type="url"
-                      value={formData.previousWorkshop.videoUrl}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          previousWorkshop: {
-                            ...formData.previousWorkshop,
-                            videoUrl: e.target.value,
-                          },
-                        })
-                      }
-                      placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
-                      className="w-full px-4 py-2.5 bg-[#FAF9FC] border border-[#DDD5EB] rounded-xl text-sm text-[#2D223B] focus:outline-none focus:border-purple-600 focus:bg-white focus:ring-4 focus:ring-purple-500/10 font-mono transition-all"
-                    />
-                  </div>
+                  <MediaInputControl
+                    label="Previous Workshop Recording Video"
+                    type="video"
+                    value={formData.previousWorkshop.videoUrl}
+                    onChange={(url) =>
+                      setFormData({
+                        ...formData,
+                        previousWorkshop: {
+                          ...formData.previousWorkshop,
+                          videoUrl: url,
+                        },
+                      })
+                    }
+                    placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
+                    tip="Choose Google Drive share link or direct video file upload (.mp4, .webm)."
+                    accentColor="#D97706"
+                  />
 
                   <div>
                     <label className="block text-xs font-semibold text-[#2D223B] mb-1.5">
@@ -904,6 +860,49 @@ export const AdminModal: React.FC = () => {
                       />
                     </div>
                   </div>
+
+                  {/* Previous Workshop Live Video Preview */}
+                  <div className="pt-2">
+                    <label className="block text-xs font-semibold text-[#2D223B] mb-2 flex items-center gap-2">
+                      <Play className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Live Workshop Video Preview</span>
+                    </label>
+
+                    <div className="aspect-video w-full rounded-2xl bg-[#141525] border border-[#DDD5EB] overflow-hidden flex items-center justify-center relative shadow-lg">
+                      {(() => {
+                        const parsed = parseVideoUrl(formData.previousWorkshop.videoUrl);
+                        if (parsed.type === 'gdrive' || parsed.type === 'youtube') {
+                          return (
+                            <div className="relative w-full h-full">
+                              <iframe
+                                src={parsed.embedUrl}
+                                className="w-full h-full border-0"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+                                allowFullScreen
+                                title="Previous Workshop Preview"
+                              />
+                            </div>
+                          );
+                        } else if (parsed.type === 'direct' && parsed.embedUrl) {
+                          return (
+                            <video
+                              src={parsed.embedUrl}
+                              controls
+                              className="w-full h-full object-cover"
+                            />
+                          );
+                        }
+                        return (
+                          <div className="relative w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#18192d] via-[#121324] to-[#0c0d18] text-white">
+                            <Film className="w-8 h-8 text-slate-500 mb-2" />
+                            <p className="text-xs text-slate-400">
+                              No video link entered yet. Enter a Google Drive or video URL above to preview.
+                            </p>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
@@ -934,7 +933,8 @@ export const AdminModal: React.FC = () => {
                           'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85',
                         videoDuration: '1:30',
                         hasVideo: true,
-                        linkedinUrl: '',
+                        videoUrl: '',
+                        linkedinUrl: 'https://linkedin.com',
                       });
                       setIsAddingNewTestimonial(true);
                     }}
@@ -966,13 +966,37 @@ export const AdminModal: React.FC = () => {
                         <p className="text-xs text-slate-600 line-clamp-2 mt-1.5 italic font-sans leading-relaxed">
                           &ldquo;{item.feedback}&rdquo;
                         </p>
-                        <div className="flex items-center gap-2 mt-2 text-[11px] font-sans text-slate-500">
+                        <div className="flex flex-wrap items-center gap-2 mt-2 text-[11px] font-sans text-slate-500">
                           <span>⏱ {item.videoDuration}</span>
-                          {item.linkedinUrl?.includes('drive.google.com') && (
-                            <span className="text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                              Drive Video Active
-                            </span>
-                          )}
+                          {(() => {
+                            const vUrl = item.videoUrl || (item.linkedinUrl && !item.linkedinUrl.includes('linkedin.com') ? item.linkedinUrl : '');
+                            const parsed = parseVideoUrl(vUrl);
+                            if (parsed.type === 'gdrive') {
+                              return (
+                                <span className="text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+                                  <Film className="w-3 h-3 text-emerald-600" />
+                                  <span>Drive Video Active</span>
+                                </span>
+                              );
+                            }
+                            if (parsed.type === 'youtube') {
+                              return (
+                                <span className="text-rose-700 font-medium bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200 flex items-center gap-1">
+                                  <Film className="w-3 h-3 text-rose-600" />
+                                  <span>YouTube Active</span>
+                                </span>
+                              );
+                            }
+                            if (parsed.type === 'direct') {
+                              return (
+                                <span className="text-blue-700 font-medium bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200 flex items-center gap-1">
+                                  <Film className="w-3 h-3 text-blue-600" />
+                                  <span>MP4 Active</span>
+                                </span>
+                              );
+                            }
+                            return null;
+                          })()}
                         </div>
                       </div>
 
@@ -1110,34 +1134,118 @@ export const AdminModal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Thumbnail Photo URL
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    Thumbnail Photo URL / Image Link
+                  </label>
+                  <span className="text-[11px] text-slate-500">Supports Google Drive or image URLs</span>
+                </div>
                 <input
                   type="url"
                   value={editingTestimonial.imageUrl}
                   onChange={(e) =>
                     setEditingTestimonial({ ...editingTestimonial, imageUrl: e.target.value })
                   }
-                  placeholder="https://images.unsplash.com/..."
+                  placeholder="https://images.unsplash.com/... or Google Drive image link"
                   className="w-full px-3.5 py-2.5 bg-[#FAF9FC] border border-[#DDD5EB] rounded-xl text-sm text-[#2D223B] focus:outline-none focus:border-purple-600 focus:bg-white focus:ring-4 focus:ring-purple-500/10 font-mono text-xs"
                 />
+                {editingTestimonial.imageUrl && (
+                  <div className="mt-2 flex items-center gap-2.5 p-2 bg-purple-50/70 border border-purple-100 rounded-lg">
+                    <img
+                      src={parseImageUrl(editingTestimonial.imageUrl)}
+                      alt="Thumbnail preview"
+                      className="w-10 h-10 rounded-lg object-cover border border-purple-200"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = 'none';
+                      }}
+                    />
+                    <span className="text-[11px] text-purple-800 font-medium">
+                      Student photo preview verified
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <MediaInputControl
+                  label="Testimonial Video"
+                  type="video"
+                  value={
+                    editingTestimonial.videoUrl ??
+                    (editingTestimonial.linkedinUrl && !editingTestimonial.linkedinUrl.includes('linkedin.com')
+                      ? editingTestimonial.linkedinUrl
+                      : '')
+                  }
+                  onChange={(url) =>
+                    setEditingTestimonial({
+                      ...editingTestimonial,
+                      videoUrl: url,
+                    })
+                  }
+                  placeholder="https://drive.google.com/file/d/.../view or embed code"
+                  tip="Upload student video MP4 directly or paste a Google Drive view link."
+                  accentColor="#6366F1"
+                />
+
+                {/* Important Google Drive Permission Helper */}
+                <div className="mt-2 p-2.5 bg-amber-50/90 border border-amber-200/80 rounded-xl text-[11px] text-amber-900 leading-relaxed">
+                  <strong>⚠️ Tip for Google Drive:</strong> If using a Drive link, click <em>Share &rarr; General access &rarr; <strong>&ldquo;Anyone with the link can view&rdquo;</strong></em>. If using <strong>Upload File</strong>, the video streams directly without needing permissions.
+                </div>
+
+                {/* Instant Video Preview Box inside Testimonial Editor */}
+                {(() => {
+                  const targetUrl =
+                    editingTestimonial.videoUrl ||
+                    (editingTestimonial.linkedinUrl && !editingTestimonial.linkedinUrl.includes('linkedin.com')
+                      ? editingTestimonial.linkedinUrl
+                      : '');
+                  const parsed = parseVideoUrl(targetUrl);
+
+                  if (parsed.type === 'gdrive' || parsed.type === 'youtube') {
+                    return (
+                      <div className="mt-3 aspect-video w-full rounded-xl overflow-hidden bg-black border border-purple-200 shadow-md relative">
+                        <iframe
+                          src={parsed.embedUrl}
+                          className="w-full h-full border-0 absolute inset-0"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+                          allowFullScreen
+                          title="Testimonial Video Preview"
+                        />
+                      </div>
+                    );
+                  } else if (parsed.type === 'direct' && parsed.embedUrl && parsed.embedUrl.startsWith('http')) {
+                    return (
+                      <div className="mt-3 aspect-video w-full rounded-xl overflow-hidden bg-black border border-purple-200 shadow-md">
+                        <video
+                          src={parsed.embedUrl}
+                          controls
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Testimonial Video Google Drive Link / Video URL
+                  Student LinkedIn Profile URL
                 </label>
                 <input
                   type="url"
-                  value={editingTestimonial.linkedinUrl || ''}
+                  value={
+                    editingTestimonial.linkedinUrl && editingTestimonial.linkedinUrl.includes('linkedin.com')
+                      ? editingTestimonial.linkedinUrl
+                      : ''
+                  }
                   onChange={(e) =>
                     setEditingTestimonial({
                       ...editingTestimonial,
                       linkedinUrl: e.target.value,
                     })
                   }
-                  placeholder="https://drive.google.com/file/d/.../view"
+                  placeholder="https://linkedin.com/in/username"
                   className="w-full px-3.5 py-2.5 bg-[#FAF9FC] border border-[#DDD5EB] rounded-xl text-sm text-[#2D223B] focus:outline-none focus:border-purple-600 focus:bg-white focus:ring-4 focus:ring-purple-500/10 font-mono text-xs"
                 />
               </div>

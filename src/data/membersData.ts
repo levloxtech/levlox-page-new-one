@@ -1,5 +1,5 @@
 export interface MemberTheme {
-  id: 'mine' | 'asmi' | 'sudhan' | 'sathik' | 'hari';
+  id: 'mine' | 'asmi' | 'sathik' | 'hari';
   route: string;
   memberName: string;
   memberRole: string;
@@ -76,32 +76,6 @@ export const MEMBERS_DATA: Record<string, MemberTheme> = {
       contrastText: '#FFFFFF',
       contrastTextMuted: '#E5D0DA',
       contrastBorder: 'rgba(217, 159, 181, 0.25)',
-    },
-  },
-  sudhan: {
-    id: 'sudhan',
-    route: '/sudhan',
-    memberName: 'Sudhan',
-    memberRole: 'Enterprise LLMOps & Infrastructure Architect',
-    memberBio: 'Focusing on high-throughput vector retrieval, low-latency GPU serving, and continuous evaluation for large-scale enterprise models.',
-    badge: 'SUDHAN EDITION • ENTERPRISE LLMOPS TRACK',
-    paletteName: '03. Klein Blue × Cool Minerals',
-    personality: 'Intelligent, precise, modern and technological.',
-    colors: {
-      dominant: '#273BE2',       // Klein Blue
-      background: '#E8EDF5',     // Powder Blue
-      typography: '#293B59',     // Deep Navy
-      supporting: '#BAC8DB',     // Mineral Blue
-      surface: '#FFFFFF',
-      surfaceMuted: '#DCE4F0',
-      textMuted: '#4F617E',
-      glow: 'rgba(39, 59, 226, 0.25)',
-      dominantHover: '#1B2CBE',
-      contrastBg: '#293B59',     // Deep Navy for in-between contrast sections
-      contrastSurface: '#1E2D45',
-      contrastText: '#FFFFFF',
-      contrastTextMuted: '#CFD9E8',
-      contrastBorder: 'rgba(186, 200, 219, 0.25)',
     },
   },
   sathik: {

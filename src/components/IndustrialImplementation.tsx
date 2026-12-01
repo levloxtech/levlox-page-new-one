@@ -17,6 +17,8 @@ interface GalleryItem {
   id: string;
   title: string;
   image: string;
+  fit?: 'contain' | 'cover';
+  frameBg?: string;
 }
 
 export const IndustrialImplementation: React.FC<IndustrialImplementationProps> = () => {
@@ -30,16 +32,19 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
       id: 'portal-1',
       title: 'Student Registration Page',
       image: '/p1.png',
+      fit: 'cover',
     },
     {
       id: 'portal-2',
       title: 'LMS Member Login Page',
       image: '/p2.png',
+      fit: 'cover',
     },
     {
       id: 'portal-3',
       title: 'Student Course Dashboard',
       image: '/portal.png',
+      fit: 'cover',
     },
   ];
 
@@ -48,17 +53,23 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
     {
       id: 'coach-1',
       title: 'Live 1-on-1 Zoom Architecture Debugging',
-      image: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1200&q=80',
+      image: '/projects/03-coaching-1-on-1.png',
+      fit: 'contain',
+      frameBg: '#202124',
     },
     {
       id: 'coach-2',
       title: 'Weekly Cohort System Design Reviews',
-      image: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80',
+      image: '/projects/weekly-cohort-system-design-reviews.png',
+      fit: 'contain',
+      frameBg: '#202124',
     },
     {
       id: 'coach-3',
       title: 'Inline GitHub PR Code Audits',
-      image: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80',
+      image: '/projects/inline-github-pr-code-audits.png',
+      fit: 'contain',
+      frameBg: '#202124',
     },
   ];
 
@@ -68,16 +79,20 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
       id: 'support-1',
       title: 'Dedicated Senior Architect Channel',
       image: '/support-system.png',
+      fit: 'cover',
     },
     {
       id: 'support-2',
       title: 'Runtime Environment & CUDA Debugging',
-      image: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=80',
+      image: '/projects/runtime-environment-cuda-debugging.png',
+      fit: 'contain',
+      frameBg: '#202124',
     },
     {
       id: 'support-3',
       title: '< 2-Hour Guaranteed SLA Resolution Desk',
       image: 'https://images.unsplash.com/photo-1551434678-e076c223a692?auto=format&fit=crop&w=1200&q=80',
+      fit: 'cover',
     },
   ];
 
@@ -102,39 +117,43 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
                 className="text-xs font-mono font-bold uppercase tracking-wider"
                 style={{ color: currentMember.colors.dominant }}
               >
-                10 Enterprise Systems
+                {CORPORATE_PROJECTS.length} Enterprise Systems
               </span>
             </div>
 
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-theme-typo tracking-tight uppercase">
+            <h2 className="font-sans text-2xl sm:text-4xl md:text-5xl font-extrabold text-theme-typo tracking-tight leading-tight">
               Build Industrial AI Systems
             </h2>
             <p className="mt-4 text-theme-textMuted text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-              Move beyond simple tutorial scripts. Architect, audit, and deploy 10 corporate-grade AI systems with dedicated coaching from {currentMember.memberName}.
+              Move beyond simple tutorial scripts. Architect, audit, and deploy {CORPORATE_PROJECTS.length} corporate-grade AI systems with dedicated coaching from {currentMember.memberName}.
             </p>
           </div>
 
           {/* Two-Column Corporate Projects Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-            {/* Left: 10 Projects Selector List */}
+            {/* Left: Corporate Projects Selector List */}
             <div className="lg:col-span-6 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-theme-border">
                 <span className="text-xs font-mono uppercase tracking-wider text-theme-textMuted font-bold">
                   Select Project to Inspect Scope:
                 </span>
                 <span className="text-xs font-mono font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                  10 Production Systems
+                  {CORPORATE_PROJECTS.length} Production Systems
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {CORPORATE_PROJECTS.map((proj) => {
+                {CORPORATE_PROJECTS.map((proj, idx) => {
                   const isSelected = selectedProject.id === proj.id;
+                  const isOddLast =
+                    CORPORATE_PROJECTS.length % 2 === 1 && idx === CORPORATE_PROJECTS.length - 1;
                   return (
                     <button
                       key={proj.id}
                       onClick={() => setSelectedProject(proj)}
                       className={`text-left p-3.5 rounded-xl border transition-all duration-200 flex flex-col justify-between shadow-2xs cursor-pointer ${
+                        isOddLast ? 'sm:col-span-2' : ''
+                      } ${
                         isSelected
                           ? 'border-2 scale-[1.01] shadow-sm'
                           : 'bg-theme-surface border-theme-border hover:bg-theme-surface-muted/60'
@@ -203,7 +222,17 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
                 </div>
 
                 {/* ARCHITECTURAL SCOPE IMAGE BANNER */}
-                <div className="relative rounded-xl overflow-hidden border border-theme-border/80 h-44 sm:h-52 w-full group shadow-2xs bg-slate-950">
+                <div
+                  onClick={() =>
+                    setActiveLightbox({
+                      id: selectedProject.id,
+                      title: `${selectedProject.title} — Production Architecture Blueprint`,
+                      image: selectedProject.image,
+                    })
+                  }
+                  className="cursor-pointer relative rounded-xl overflow-hidden border border-theme-border/80 aspect-video w-full group shadow-2xs bg-slate-950"
+                  title="Click to view full architectural blueprint"
+                >
                   <img
                     src={selectedProject.image}
                     alt={selectedProject.title}
@@ -211,11 +240,14 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent pointer-events-none" />
 
-                  {/* Top-Right Architecture Badge */}
-                  <div className="absolute top-3 right-3 z-10">
+                  {/* Top-Right Architecture Badge & Expand button */}
+                  <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md text-white text-[10px] font-mono font-bold border border-white/20 shadow-xs">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                       {selectedProject.architectureBadge}
+                    </span>
+                    <span className="p-1 rounded-full bg-black/60 text-white border border-white/20 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Maximize2 className="w-3 h-3" />
                     </span>
                   </div>
 
@@ -279,7 +311,7 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
         <div id="portal" className="scroll-mt-24 space-y-6 sm:space-y-8">
           {/* One Official Clean Heading */}
           <div className="text-center max-w-3xl mx-auto">
-            <h3 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-theme-typo tracking-tight uppercase">
+            <h3 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-theme-typo tracking-tight">
               Student Engineering Portal
             </h3>
             <p className="mt-2 text-theme-textMuted text-xs sm:text-sm font-mono">
@@ -328,7 +360,7 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
         <div id="coaching" className="scroll-mt-24 space-y-6 sm:space-y-8">
           {/* One Official Clean Heading */}
           <div className="text-center max-w-3xl mx-auto">
-            <h3 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-theme-typo tracking-tight uppercase">
+            <h3 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-theme-typo tracking-tight">
               1-on-1 Coaching &amp; Live Architectural Auditing
             </h3>
             <p className="mt-2 text-theme-textMuted text-xs sm:text-sm font-mono">
@@ -344,11 +376,16 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
                 onClick={() => setActiveLightbox(img)}
                 className="group relative rounded-2xl overflow-hidden border border-theme-border/90 bg-theme-surface shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col justify-between"
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
+                <div
+                  className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900"
+                  style={img.frameBg ? { backgroundColor: img.frameBg } : undefined}
+                >
                   <img
                     src={img.image}
                     alt={img.title}
-                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-102"
+                    className={`w-full h-full transition-transform duration-500 ease-out group-hover:scale-102 ${
+                      img.fit === 'contain' ? 'object-contain' : 'object-cover'
+                    }`}
                   />
                   <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
                     <span className="w-7 h-7 rounded-full bg-white/95 backdrop-blur-md text-slate-900 flex items-center justify-center shadow-md">
@@ -376,7 +413,7 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
         <div id="support" className="scroll-mt-24 space-y-6 sm:space-y-8">
           {/* One Official Clean Heading */}
           <div className="text-center max-w-3xl mx-auto">
-            <h3 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-theme-typo tracking-tight uppercase">
+            <h3 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-theme-typo tracking-tight">
               24/7 Async Engineering Support &amp; SLA
             </h3>
             <p className="mt-2 text-theme-textMuted text-xs sm:text-sm font-mono">
@@ -392,11 +429,16 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
                 onClick={() => setActiveLightbox(img)}
                 className="group relative rounded-2xl overflow-hidden border border-theme-border/90 bg-theme-surface shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col justify-between"
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
+                <div
+                  className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900"
+                  style={img.frameBg ? { backgroundColor: img.frameBg } : undefined}
+                >
                   <img
                     src={img.image}
                     alt={img.title}
-                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-102"
+                    className={`w-full h-full transition-transform duration-500 ease-out group-hover:scale-102 ${
+                      img.fit === 'contain' ? 'object-contain' : 'object-cover'
+                    }`}
                   />
                   <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
                     <span className="w-7 h-7 rounded-full bg-white/95 backdrop-blur-md text-slate-900 flex items-center justify-center shadow-md">

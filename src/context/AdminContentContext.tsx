@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState } from 'react';
-import { TESTIMONIAL_ITEMS, type TestimonialItem } from '../data/testimonialsData';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import type { TestimonialItem } from '../data/testimonialsData';
 import { DEFAULT_WORKSHOP, type WorkshopDetails } from '../data/workshopData';
 
 export interface PreviousWorkshopDetails {
@@ -45,9 +45,7 @@ const DEFAULT_CONTENT_BY_MEMBER: Record<string, TrainerContent> = {
       duration: '1h 24m 18s',
       attendeesCount: 412,
     },
-    testimonials: [
-      ...TESTIMONIAL_ITEMS,
-    ],
+    testimonials: [],
   },
   asmi: {
     heroVideoUrl: '',
@@ -73,95 +71,7 @@ const DEFAULT_CONTENT_BY_MEMBER: Record<string, TrainerContent> = {
       duration: '1h 15m 40s',
       attendeesCount: 380,
     },
-    testimonials: [
-      {
-        id: 'asmi-test-1',
-        name: 'Kavitha Raman',
-        role: 'Full Stack Engineer → AI Agent Architect (26 LPA)',
-        rating: 5.0,
-        feedback: "Asmi's direct feedback on agent workflows completely shifted my career. Her hands-on code reviews on LangGraph and prompt engineering helped me land an elite AI role.",
-        initial: 'K',
-        imageUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=700&q=85',
-        videoDuration: '1:32',
-        hasVideo: true,
-        linkedinUrl: 'https://linkedin.com',
-      },
-      {
-        id: 'asmi-test-2',
-        name: 'Rohan Deshmukh',
-        role: 'Senior Software Engineer @ FinTech (34 LPA)',
-        rating: 5.0,
-        feedback: 'The real-world swarm deployment and PR code auditing gave me edge over 1,000+ candidates in technical rounds.',
-        initial: 'R',
-        imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=700&q=85',
-        videoDuration: '1:45',
-        hasVideo: true,
-        linkedinUrl: 'https://linkedin.com',
-      },
-      {
-        id: 'asmi-test-3',
-        name: 'Divya Sharma',
-        role: 'DevOps Engineer → Agentic Systems Lead (29 LPA)',
-        rating: 4.9,
-        feedback: 'Building production autonomous loops with telemetry and guardrails was the breakthrough I needed.',
-        initial: 'D',
-        imageUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=700&q=85',
-        videoDuration: '1:10',
-        hasVideo: true,
-        linkedinUrl: 'https://linkedin.com',
-      },
-    ],
-  },
-  sudhan: {
-    heroVideoUrl: '',
-    heroDuration: '16:05',
-    nextWorkshop: {
-      ...DEFAULT_WORKSHOP,
-      id: 'ws-sudhan-01',
-      instructor: 'Sudhan',
-      title: 'High-Throughput Vector DBs & Low-Latency LLMOps',
-      projectName: 'Sub-50ms Vector Search at Scale with Qdrant & GPU Serving',
-      date: 'Sunday, November 29, 2026',
-      time: '6:00 PM – 8:00 PM IST',
-      duration: '2 Hours Infrastructure & Performance Tuning',
-      platform: 'Live on Zoom + Cloud GPU Cluster',
-      seatsRemaining: 15,
-      totalSeats: 100,
-      recordingUrl: '',
-    },
-    previousWorkshop: {
-      title: 'Scaling Vector Pipelines to 10M Documents with Quantization',
-      projectName: 'Continuous Evaluation & LLM Guardrails in Production',
-      videoUrl: '',
-      duration: '1h 38m 22s',
-      attendeesCount: 450,
-    },
-    testimonials: [
-      {
-        id: 'sudhan-test-1',
-        name: 'Aditya Varma',
-        role: 'Data Engineer → Enterprise LLMOps Architect (36 LPA)',
-        rating: 5.0,
-        feedback: "Sudhan's masterclass on vector indexing and low-latency embeddings was game-changing. We reduced inference costs by 60% at my company.",
-        initial: 'A',
-        imageUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=700&q=85',
-        videoDuration: '2:05',
-        hasVideo: true,
-        linkedinUrl: 'https://linkedin.com',
-      },
-      {
-        id: 'sudhan-test-2',
-        name: 'Meera Nair',
-        role: 'Cloud Architect → AI Systems Lead (31 LPA)',
-        rating: 5.0,
-        feedback: 'Practical GPU cluster management and model serving best practices gave me the exact confidence for senior enterprise AI interviews.',
-        initial: 'M',
-        imageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85',
-        videoDuration: '1:18',
-        hasVideo: true,
-        linkedinUrl: 'https://linkedin.com',
-      },
-    ],
+    testimonials: [],
   },
   sathik: {
     heroVideoUrl: '',
@@ -187,32 +97,7 @@ const DEFAULT_CONTENT_BY_MEMBER: Record<string, TrainerContent> = {
       duration: '1h 19m 50s',
       attendeesCount: 395,
     },
-    testimonials: [
-      {
-        id: 'sathik-test-1',
-        name: 'Pradeep Iyer',
-        role: 'Cybersecurity Engineer → AI Security Architect (38 LPA)',
-        rating: 5.0,
-        feedback: "Sathik's depth in enterprise compliance, automated red-teaming, and model governance was unprecedented. Best training investment of my career.",
-        initial: 'P',
-        imageUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=700&q=85',
-        videoDuration: '1:50',
-        hasVideo: true,
-        linkedinUrl: 'https://linkedin.com',
-      },
-      {
-        id: 'sathik-test-2',
-        name: 'Ananya Sen',
-        role: 'Backend Developer → AI Infrastructure Lead (28 LPA)',
-        rating: 5.0,
-        feedback: 'I learned how enterprise banks deploy RAG without data leaks. Transitioned into AI architecture seamlessly within 45 days.',
-        initial: 'A',
-        imageUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=700&q=85',
-        videoDuration: '1:25',
-        hasVideo: true,
-        linkedinUrl: 'https://linkedin.com',
-      },
-    ],
+    testimonials: [],
   },
   hari: {
     heroVideoUrl: '',
@@ -238,20 +123,7 @@ const DEFAULT_CONTENT_BY_MEMBER: Record<string, TrainerContent> = {
       duration: '1h 20m 15s',
       attendeesCount: 420,
     },
-    testimonials: [
-      {
-        id: 'hari-test-1',
-        name: 'Venkatesh Rao',
-        role: 'Senior Backend Engineer → AI Streaming Specialist (32 LPA)',
-        rating: 5.0,
-        feedback: "Hari's deep architecture session on Groq LPUs and sub-100ms multi-agent pipelines showed me how top tier companies deploy ultra-low latency AI.",
-        initial: 'V',
-        imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=700&q=85',
-        videoDuration: '1:40',
-        hasVideo: true,
-        linkedinUrl: 'https://linkedin.com',
-      },
-    ],
+    testimonials: [],
   },
 };
 
@@ -259,6 +131,8 @@ interface AdminContentContextType {
   getContent: (memberId: string) => TrainerContent;
   updateContent: (memberId: string, patch: Partial<TrainerContent>) => void;
   resetContent: (memberId: string) => void;
+  syncToServer: () => Promise<void>;
+  syncStatus: 'synced' | 'saving' | 'offline';
   isAuthenticated: boolean;
   login: (email: string, pass: string) => boolean;
   logout: () => void;
@@ -271,9 +145,11 @@ interface AdminContentContextType {
 const AdminContentContext = createContext<AdminContentContextType | undefined>(undefined);
 
 export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const memberIds = ['mine', 'asmi', 'sathik', 'hari'];
+  const [syncStatus, setSyncStatus] = useState<'synced' | 'saving' | 'offline'>('synced');
+
   const [contentStore, setContentStore] = useState<Record<string, TrainerContent>>(() => {
     const initial: Record<string, TrainerContent> = {};
-    const memberIds = ['mine', 'asmi', 'sudhan', 'sathik'];
 
     for (const id of memberIds) {
       try {
@@ -297,6 +173,86 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     return initial;
   });
 
+  // Server Sync Engine: Synchronizes data across all laptops, phones, and devices on the network
+  const syncWithServer = async () => {
+    try {
+      let res = await fetch('/api/content').catch(() => null);
+      if (!res || !res.ok) {
+        res = await fetch('/liveContent.json').catch(() => null);
+      }
+      if (res && res.ok) {
+        const remote = await res.json();
+        if (remote && typeof remote === 'object') {
+          setContentStore((prev) => {
+            const updatedStore: Record<string, TrainerContent> = { ...prev };
+            const toPush: Record<string, TrainerContent> = {};
+            let hasLocalUnsynced = false;
+
+            for (const id of memberIds) {
+              const remoteMember = remote[id];
+              const localMember = prev[id];
+
+              if (remoteMember) {
+                // If remote has testimonials or video content, load it
+                updatedStore[id] = {
+                  ...DEFAULT_CONTENT_BY_MEMBER[id],
+                  ...remoteMember,
+                };
+              }
+
+              // Check if THIS browser (e.g. Person A's laptop) has local content that server is missing
+              if (
+                localMember &&
+                ((localMember.testimonials && localMember.testimonials.length > 0 && (!remoteMember?.testimonials || remoteMember.testimonials.length === 0)) ||
+                 (localMember.heroVideoUrl && !remoteMember?.heroVideoUrl) ||
+                 (localMember.previousWorkshop?.videoUrl && !remoteMember?.previousWorkshop?.videoUrl))
+              ) {
+                hasLocalUnsynced = true;
+                toPush[id] = localMember;
+                updatedStore[id] = localMember;
+              }
+
+              try {
+                localStorage.setItem(`levlox_trainer_content_${id}`, JSON.stringify(updatedStore[id]));
+              } catch {}
+            }
+
+            // If this laptop has local unsynced edits, immediately broadcast them to the server file
+            if (hasLocalUnsynced && Object.keys(toPush).length > 0) {
+              fetch('/api/content', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(toPush),
+              }).catch(() => {});
+            }
+
+            return updatedStore;
+          });
+          setSyncStatus('synced');
+        }
+      }
+    } catch {
+      setSyncStatus('offline');
+    }
+  };
+
+  useEffect(() => {
+    // Initial fetch from server
+    syncWithServer();
+
+    // Re-sync when user returns to tab (on laptop or mobile)
+    const handleFocus = () => syncWithServer();
+    window.addEventListener('focus', handleFocus);
+
+    // Periodic sync poll every 8 seconds so other devices see updates live
+    const interval = setInterval(syncWithServer, 8000);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      clearInterval(interval);
+    };
+  }, []);
+
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     try {
       return localStorage.getItem('levlox_admin_auth') === 'true';
@@ -315,17 +271,33 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const updateContent = (memberId: string, patch: Partial<TrainerContent>) => {
     const key = memberId === '/' || memberId === '' ? 'mine' : memberId;
+    setSyncStatus('saving');
+
     setContentStore((prev) => {
       const current = prev[key] || DEFAULT_CONTENT_BY_MEMBER[key] || DEFAULT_CONTENT_BY_MEMBER.mine;
       const updated = {
         ...current,
         ...patch,
       };
+
       try {
         localStorage.setItem(`levlox_trainer_content_${key}`, JSON.stringify(updated));
       } catch (err) {
         console.error('Failed to save to localStorage:', err);
       }
+
+      // Automatically sync to server API so ALL devices (laptops and mobile) receive the update immediately
+      fetch('/api/content', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: updated }),
+      })
+        .then((res) => {
+          if (res.ok) setSyncStatus('synced');
+          else setSyncStatus('offline');
+        })
+        .catch(() => setSyncStatus('offline'));
+
       return {
         ...prev,
         [key]: updated,
@@ -339,10 +311,17 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     try {
       localStorage.removeItem(`levlox_trainer_content_${key}`);
     } catch {}
+
     setContentStore((prev) => ({
       ...prev,
       [key]: defaultData,
     }));
+
+    fetch('/api/content', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ [key]: defaultData }),
+    }).catch(() => {});
   };
 
   const login = (email: string, pass: string): boolean => {
@@ -384,6 +363,8 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
         getContent,
         updateContent,
         resetContent,
+        syncToServer: syncWithServer,
+        syncStatus,
         isAuthenticated,
         login,
         logout,

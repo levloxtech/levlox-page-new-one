@@ -1,0 +1,129 @@
+{
+  "mine": {
+    "heroVideoUrl": "https://www.levloxstudent.com/uploads/hero-banner/videos/Riswanth_Story_1795535555003_0fe6cf51.mp4",
+    "heroThumbnailUrl": "/rise-above-the-crowd.png",
+    "heroDuration": "8:53",
+    "nextWorkshop": {
+      "id": "ws-upcoming-01",
+      "title": "Building Autonomous Multi-Agent Workflows in Production",
+      "projectName": "Enterprise Self-Correcting RAG Agent with LangGraph",
+      "instructor": "Abdul Kalam Azad",
+      "date": "Sunday, November 22, 2026",
+      "time": "8:00 PM – 10:00 PM IST",
+      "duration": "2 Hours Live Architecture + Live Q&A",
+      "platform": "Live on Zoom + Starter Code Access",
+      "seatsRemaining": 24,
+      "totalSeats": 150,
+      "tags": [
+        "LangGraph Loops",
+        "Qdrant Vector DB",
+        "PR Code Auditing",
+        "Production Boilerplate"
+      ],
+      "recordingUrl": ""
+    },
+    "previousWorkshop": {
+      "title": "Real-World Production Case Study: 100k Req/min RAG Architecture",
+      "projectName": "Full-Stack Industrial Agentic Pipeline Walkthrough",
+      "videoUrl": "https://www.levloxstudent.com/uploads/hero-banner/videos/Riswanth_Story_1795535555003_0fe6cf51.mp4",
+      "duration": "1h 24m 18s",
+      "attendeesCount": 412
+    },
+    "testimonials": []
+  },
+  "asmi": {
+    "heroVideoUrl": "https://www.levloxstudent.com/uploads/hero-banner/videos/Riswanth_Story_1795535555003_0fe6cf51.mp4",
+    "heroDuration": "19:18",
+    "nextWorkshop": {
+      "id": "ws-asmi-01",
+      "title": "Autonomous Multi-Agent Swarms & ReAct Loops",
+      "projectName": "Production ReAct Swarm with Deterministic Guardrails",
+      "instructor": "Asmi",
+      "date": "Saturday, November 28, 2026",
+      "time": "7:30 PM – 9:30 PM IST",
+      "duration": "2 Hours Architecture & Swarm Design",
+      "platform": "Live on Zoom + Sandbox Access",
+      "seatsRemaining": 18,
+      "totalSeats": 120,
+      "tags": [
+        "LangGraph Loops",
+        "Qdrant Vector DB",
+        "PR Code Auditing",
+        "Production Boilerplate"
+      ],
+      "recordingUrl": ""
+    },
+    "previousWorkshop": {
+      "title": "Designing Fault-Tolerant Tool-Calling Agents in Enterprise Tech",
+      "projectName": "Multi-Agent Code Review & Autonomous Deployment Squad",
+      "videoUrl": "",
+      "duration": "1h 15m 40s",
+      "attendeesCount": 380
+    },
+    "testimonials": [],
+    "heroThumbnailUrl": "https://drive.google.com/file/d/16yNcV-3tT8E_yDfGZLGkYity99wppTpY/view?usp=sharing"
+  },
+  "sathik": {
+    "heroVideoUrl": "https://drive.google.com/file/d/1J96Er2disbh1moVmbGm-7KXasikfDbgd/view?usp=sharing",
+    "heroDuration": "17:24",
+    "nextWorkshop": {
+      "id": "ws-sathik-01",
+      "title": "Enterprise AI Governance, Security & Agent Guardrails",
+      "projectName": "Zero-Trust AI Gateway & Automated PII Masking Pipeline",
+      "instructor": "Sathik",
+      "date": "Saturday, December 5, 2026",
+      "time": "7:00 PM – 9:00 PM IST",
+      "duration": "2 Hours Enterprise Security & Architecture",
+      "platform": "Live on Zoom + Source Code Access",
+      "seatsRemaining": 20,
+      "totalSeats": 120,
+      "tags": [
+        "LangGraph Loops",
+        "Qdrant Vector DB",
+        "PR Code Auditing",
+        "Production Boilerplate"
+      ],
+      "recordingUrl": ""
+    },
+    "previousWorkshop": {
+      "title": "Red-Teaming LLMs: Preventing Prompt Injections and Hallucinations",
+      "projectName": "Defense-in-Depth Agentic Security Architecture",
+      "videoUrl": "",
+      "duration": "1h 19m 50s",
+      "attendeesCount": 395
+    },
+    "testimonials": []
+  },
+  "hari": {
+    "heroVideoUrl": "https://drive.google.com/file/d/1LGxROATvNpeIms4qMaUcfkFJGTmwzHZf/view?usp=sharing",
+    "heroDuration": "18:45",
+    "nextWorkshop": {
+      "id": "ws-hari-01",
+      "title": "Sub-100ms Inference & Groq LPU Streaming Swarms",
+      "projectName": "High-Throughput Streaming Agent Architecture with Llama 3.3",
+      "instructor": "Hari",
+      "date": "Sunday, December 6, 2026",
+      "time": "8:00 PM – 10:00 PM IST",
+      "duration": "2 Hours Live LPU Benchmarking + Q&A",
+      "platform": "Live on Zoom + Groq LPU Sandbox Access",
+      "seatsRemaining": 22,
+      "totalSeats": 120,
+      "tags": [
+        "LangGraph Loops",
+        "Qdrant Vector DB",
+        "PR Code Auditing",
+        "Production Boilerplate"
+      ],
+      "recordingUrl": ""
+    },
+    "previousWorkshop": {
+      "title": "500+ Tokens/Sec Streaming Inference Under Concurrency",
+      "projectName": "Full-Stack Groq Agent Integration & Latency Benchmarks",
+      "videoUrl": "",
+      "duration": "1h 20m 15s",
+      "attendeesCount": 420
+    },
+    "testimonials": [],
+    "heroThumbnailUrl": "https://drive.google.com/file/d/1oR9SbE0t8_K9MGUYyf3LPmkkY7RzjC7N/view?usp=sharing"
+  }
+}

@@ -195,7 +195,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPolicy }) => {
               </a>
 
               <a
-                href="https://linkedin.com/in/abdul-kalam-azad"
+                href="https://www.linkedin.com/in/abdulkalam09/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white text-xs font-semibold border border-white/10 transition-colors group"
@@ -203,7 +203,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPolicy }) => {
                 <div className="w-6 h-6 rounded-lg bg-[#0A66C2]/20 text-[#388bfd] flex items-center justify-center group-hover:scale-110 transition-transform">
                   <LinkedinIcon className="w-3.5 h-3.5" />
                 </div>
-                <span>LinkedIn: /in/abdul-kalam-azad</span>
+                <span>LinkedIn: /in/abdulkalam09</span>
               </a>
 
               <a
