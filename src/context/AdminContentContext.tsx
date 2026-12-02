@@ -175,10 +175,14 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   // Server Sync Engine: Synchronizes data across all laptops, phones, and devices on the network
   const syncWithServer = async () => {
+    let remoteAvailable = false;
     try {
-      let res = await fetch('/api/content').catch(() => null);
-      if (!res || !res.ok) {
-        res = await fetch('/liveContent.json').catch(() => null);
+      let res = await fetch(`/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+      const apiContentType = res?.headers.get('content-type') || '';
+      if (res && res.ok && apiContentType.includes('application/json')) {
+        remoteAvailable = true;
+      } else {
+        res = await fetch(`/liveContent.json?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
       }
       if (res && res.ok) {
         const remote = await res.json();
@@ -217,13 +221,22 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
               } catch {}
             }
 
-            // If this laptop has local unsynced edits, immediately broadcast them to the server file
-            if (hasLocalUnsynced && Object.keys(toPush).length > 0) {
+            // If this laptop has local unsynced edits and remote API is available, broadcast them
+            if (remoteAvailable && hasLocalUnsynced && Object.keys(toPush).length > 0) {
+              setSyncStatus('saving');
               fetch('/api/content', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(toPush),
-              }).catch(() => {});
+              })
+                .then(async (postRes) => {
+                  const ct = postRes.headers.get('content-type') || '';
+                  const data = ct.includes('application/json') ? await postRes.json().catch(() => null) : null;
+                  setSyncStatus(postRes.ok && data && data.ok !== false ? 'synced' : 'offline');
+                })
+                .catch(() => setSyncStatus('offline'));
+            } else {
+              setSyncStatus(remoteAvailable ? 'synced' : 'offline');
             }
 
             return updatedStore;
@@ -287,14 +300,24 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
       }
 
       // Automatically sync to server API so ALL devices (laptops and mobile) receive the update immediately
+      setSyncStatus('saving');
       fetch('/api/content', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [key]: updated }),
       })
-        .then((res) => {
-          if (res.ok) setSyncStatus('synced');
-          else setSyncStatus('offline');
+        .then(async (res) => {
+          const ct = res.headers.get('content-type') || '';
+          if (!res.ok || !ct.includes('application/json')) {
+            setSyncStatus('offline');
+            return;
+          }
+          const payload = await res.json().catch(() => null);
+          if (payload && payload.ok !== false && !payload.error) {
+            setSyncStatus('synced');
+          } else {
+            setSyncStatus('offline');
+          }
         })
         .catch(() => setSyncStatus('offline'));
 

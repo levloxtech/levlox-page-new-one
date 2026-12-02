@@ -34,7 +34,16 @@ export async function uploadMediaFile(
     }
 
     xhr.onload = () => {
+      const contentType = xhr.getResponseHeader('content-type') || '';
       if (xhr.status >= 200 && xhr.status < 300) {
+        if (contentType.includes('text/html') || xhr.responseText.trim().startsWith('<')) {
+          resolve({
+            success: false,
+            error:
+              'Upload API (/api/upload) returned HTML instead of JSON. Configure BLOB_READ_WRITE_TOKEN or GITHUB_TOKEN in Vercel, or paste a Google Drive / YouTube URL.',
+          });
+          return;
+        }
         try {
           const data = JSON.parse(xhr.responseText);
           resolve(data);
@@ -42,25 +51,31 @@ export async function uploadMediaFile(
           resolve({ success: false, error: 'Invalid response from upload server' });
         }
       } else {
-        // Fallback for standalone / client-only mode
-        const objectUrl = URL.createObjectURL(file);
+        let serverError = '';
+        try {
+          const parsed = JSON.parse(xhr.responseText);
+          serverError = parsed?.error || '';
+        } catch {
+          // Ignore non-JSON error body
+        }
+        if (xhr.status === 413) {
+          serverError =
+            'File exceeds the 4.2 MB serverless upload limit. Upload larger videos to Google Drive or YouTube and paste the link in the "Google Drive / URL" tab.';
+        }
         resolve({
-          success: true,
-          url: objectUrl,
-          filename: file.name,
-          size: file.size,
+          success: false,
+          error:
+            serverError ||
+            `Upload failed (${xhr.status}). File uploads require remote storage; for instant multi-device playback, paste a Google Drive or YouTube URL.`,
         });
       }
     };
 
     xhr.onerror = () => {
-      // Fallback for offline / static hosting mode
-      const objectUrl = URL.createObjectURL(file);
       resolve({
-        success: true,
-        url: objectUrl,
-        filename: file.name,
-        size: file.size,
+        success: false,
+        error:
+          'Network error reaching upload server. Please check your connection or paste a Google Drive / YouTube URL.',
       });
     };
 

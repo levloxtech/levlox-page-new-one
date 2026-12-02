@@ -31,8 +31,16 @@ export const MediaInputControl: React.FC<MediaInputControlProps> = ({
   tip,
   accentColor = '#8B5CF6',
 }) => {
-  // Determine initial mode based on whether current value is an uploaded file or external link
-  const isUploadedFile = value?.startsWith('/uploads/') || value?.startsWith('blob:');
+  // Determine initial mode based on whether current value is a hosted uploaded file or external share link
+  const isBlobUrl = Boolean(value?.startsWith('blob:'));
+  const isHostedUpload = Boolean(
+    value &&
+      (value.startsWith('/uploads/') ||
+        value.includes('.blob.vercel-storage.com/') ||
+        value.includes('raw.githubusercontent.com/') && value.includes('/public/uploads/') ||
+        value.includes('res.cloudinary.com/'))
+  );
+  const isUploadedFile = isHostedUpload || isBlobUrl;
   const [mode, setMode] = useState<'link' | 'upload'>(isUploadedFile ? 'upload' : 'link');
 
   const [isUploading, setIsUploading] = useState<boolean>(false);
@@ -221,10 +229,17 @@ export const MediaInputControl: React.FC<MediaInputControlProps> = ({
                     <span className="text-xs font-bold text-[#2D223B] truncate max-w-[200px] sm:max-w-xs font-mono">
                       {fileDetails?.name || value.split('/').pop() || 'Uploaded Media'}
                     </span>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                      Active
-                    </span>
+                    {isBlobUrl ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">
+                        <AlertCircle className="w-3 h-3 text-amber-600" />
+                        Browser-only (Replace)
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                        Active
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
                     {fileDetails?.size ? <span>{formatBytes(fileDetails.size)}</span> : null}
@@ -276,8 +291,8 @@ export const MediaInputControl: React.FC<MediaInputControlProps> = ({
 
               <p className="text-[11px] text-slate-500 font-sans mt-1">
                 {type === 'video'
-                  ? 'Supports MP4, WebM, MOV (Plays directly in 1080P full screen on mobile)'
-                  : 'Supports PNG, JPG, WebP (Ideal 16:9 or vertical reel crop)'}
+                  ? 'Supports MP4, WebM, MOV (up to 4 MB direct upload; use Google Drive / YouTube for larger videos)'
+                  : 'Supports PNG, JPG, WebP (up to 4 MB direct upload — Ideal 16:9 or vertical crop)'}
               </p>
 
               {/* Progress bar when uploading */}

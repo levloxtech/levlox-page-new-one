@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Lock,
@@ -49,7 +49,57 @@ export const AdminModal: React.FC = () => {
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [activeTab, setActiveTab] = useState<'hero' | 'workshop' | 'previous' | 'testimonials'>('hero');
-  const [saveToast, setSaveToast] = useState<string | null>(null);
+  const [saveToast, setSaveToast] = useState<{
+    message: string;
+    variant: 'success' | 'saving' | 'error';
+  } | null>(null);
+  const [pendingSyncInfo, setPendingSyncInfo] = useState<{
+    successMessage: string;
+    offlineMessage: string;
+  } | null>(null);
+  const sawSavingRef = useRef(false);
+
+  const showToast = (message: string, variant: 'success' | 'saving' | 'error', durationMs = 4500) => {
+    setSaveToast({ message, variant });
+    if (variant !== 'saving') {
+      setTimeout(() => {
+        setSaveToast((curr) => (curr?.message === message ? null : curr));
+      }, durationMs);
+    }
+  };
+
+  useEffect(() => {
+    if (!pendingSyncInfo) {
+      sawSavingRef.current = false;
+      return;
+    }
+    if (syncStatus === 'saving') {
+      sawSavingRef.current = true;
+      return;
+    }
+    if (sawSavingRef.current) {
+      if (syncStatus === 'synced') {
+        showToast(pendingSyncInfo.successMessage, 'success', 4500);
+      } else {
+        showToast(pendingSyncInfo.offlineMessage, 'error', 6500);
+      }
+      setPendingSyncInfo(null);
+      sawSavingRef.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (syncStatus === 'synced') {
+        showToast(pendingSyncInfo.successMessage, 'success', 4500);
+      } else if (syncStatus === 'offline') {
+        showToast(pendingSyncInfo.offlineMessage, 'error', 6500);
+      } else {
+        showToast('Save timed out waiting for server confirmation.', 'error', 5000);
+      }
+      setPendingSyncInfo(null);
+      sawSavingRef.current = false;
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [syncStatus, pendingSyncInfo]);
 
   // Edit states for current trainer
   const currentData = getContent(selectedTrainerId);
@@ -84,21 +134,49 @@ export const AdminModal: React.FC = () => {
     setPassword('root@123');
   };
 
+  const hasLocalBlobMedia = (data: TrainerContent): boolean => {
+    const urls = [
+      data.heroVideoUrl,
+      data.heroThumbnailUrl,
+      data.previousWorkshop?.videoUrl,
+      ...(data.testimonials || []).flatMap((t) => [t.videoUrl, t.linkedinUrl]),
+    ];
+    return urls.some((u) => typeof u === 'string' && u.trim().startsWith('blob:'));
+  };
+
+  const triggerSyncedUpdate = (
+    patch: Partial<TrainerContent>,
+    successMessage: string,
+    offlineMessage: string
+  ) => {
+    setSaveToast({ message: 'Publishing updates to live server...', variant: 'saving' });
+    setPendingSyncInfo({ successMessage, offlineMessage });
+    sawSavingRef.current = false;
+    updateContent(selectedTrainerId, patch);
+  };
+
   const handleSave = () => {
-    updateContent(selectedTrainerId, formData);
+    if (hasLocalBlobMedia(formData)) {
+      showToast(
+        'Cannot publish temporary browser-only file (blob: URL). Please re-upload or paste a Google Drive / YouTube link so all devices can view it.',
+        'error',
+        7000
+      );
+      return;
+    }
     const trainerName = MEMBERS_DATA[selectedTrainerId]?.memberName || 'Trainer';
-    setSaveToast(`Settings saved & broadcasted live! All laptops and phones will see ${trainerName}'s updates.`);
-    setTimeout(() => {
-      setSaveToast(null);
-    }, 4000);
+    triggerSyncedUpdate(
+      formData,
+      `Settings saved & synced live! All laptops and phones will see ${trainerName}'s updates.`,
+      `Saved on this browser only — remote server sync is offline. Configure Vercel Environment Variables so all devices see updates.`
+    );
   };
 
   const handleReset = () => {
     if (window.confirm('Reset this trainer back to default factory content?')) {
       resetContent(selectedTrainerId);
       setFormData(getContent(selectedTrainerId));
-      setSaveToast('Reset to default content and broadcasted.');
-      setTimeout(() => setSaveToast(null), 3000);
+      showToast('Reset to factory default content.', 'success', 3500);
     }
   };
 
@@ -106,12 +184,22 @@ export const AdminModal: React.FC = () => {
   const handleDeleteTestimonial = (id: string) => {
     const updated = formData.testimonials.filter((t) => t.id !== id);
     setFormData({ ...formData, testimonials: updated });
-    updateContent(selectedTrainerId, { testimonials: updated });
-    setSaveToast('Testimonial deleted and updated across all devices.');
-    setTimeout(() => setSaveToast(null), 3000);
+    triggerSyncedUpdate(
+      { testimonials: updated },
+      'Testimonial deleted and updated across all devices.',
+      'Testimonial deleted locally only — remote server sync is offline.'
+    );
   };
 
   const handleSaveTestimonial = (testimonial: TestimonialItem) => {
+    if (testimonial.videoUrl?.trim().startsWith('blob:')) {
+      showToast(
+        'Testimonial video is a temporary browser-only file (blob:). Please re-upload or paste a Google Drive / YouTube URL.',
+        'error',
+        6500
+      );
+      return;
+    }
     let updated: TestimonialItem[];
     if (formData.testimonials.some((t) => t.id === testimonial.id)) {
       updated = formData.testimonials.map((t) => (t.id === testimonial.id ? testimonial : t));
@@ -119,11 +207,13 @@ export const AdminModal: React.FC = () => {
       updated = [testimonial, ...formData.testimonials];
     }
     setFormData({ ...formData, testimonials: updated });
-    updateContent(selectedTrainerId, { testimonials: updated });
     setEditingTestimonial(null);
     setIsAddingNewTestimonial(false);
-    setSaveToast('Testimonial saved & broadcasted to all laptops and mobile devices!');
-    setTimeout(() => setSaveToast(null), 3500);
+    triggerSyncedUpdate(
+      { testimonials: updated },
+      'Testimonial saved & synced to all laptops and mobile devices!',
+      'Testimonial saved locally only — remote server sync is offline.'
+    );
   };
 
   const currentMember = MEMBERS_DATA[selectedTrainerId] || MEMBERS_DATA.mine;
@@ -136,9 +226,20 @@ export const AdminModal: React.FC = () => {
         color: 'bg-purple-50 text-purple-700 border-purple-200',
       };
     }
-    if (url.startsWith('/uploads/') || url.startsWith('blob:')) {
+    if (url.startsWith('blob:')) {
       return {
-        label: 'Direct Uploaded MP4 (Native 1080P)',
+        label: 'Browser-Only Temporary File (Not Visible Elsewhere)',
+        color: 'bg-amber-50 text-amber-800 border-amber-300',
+      };
+    }
+    if (
+      url.startsWith('/uploads/') ||
+      url.includes('.blob.vercel-storage.com/') ||
+      (url.includes('raw.githubusercontent.com/') && url.includes('/public/uploads/')) ||
+      url.includes('res.cloudinary.com/')
+    ) {
+      return {
+        label: 'Hosted Uploaded MP4 (All Devices)',
         color: 'bg-emerald-50 text-emerald-800 border-emerald-300',
       };
     }
@@ -171,9 +272,23 @@ export const AdminModal: React.FC = () => {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-6 bg-slate-900/60 backdrop-blur-md animate-fade-in overflow-y-auto">
       {/* Save Notification Toast */}
       {saveToast && (
-        <div className="fixed top-6 right-6 z-50 flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-emerald-600 text-white shadow-2xl font-sans text-sm font-semibold animate-bounce border border-emerald-500/50">
-          <CheckCircle className="w-5 h-5 text-white" />
-          <span>{saveToast}</span>
+        <div
+          className={`fixed top-6 right-6 z-50 flex items-center gap-2.5 px-5 py-3 rounded-2xl text-white shadow-2xl font-sans text-sm font-semibold border max-w-md ${
+            saveToast.variant === 'error'
+              ? 'bg-rose-600 border-rose-500/50'
+              : saveToast.variant === 'saving'
+              ? 'bg-purple-700 border-purple-500/50'
+              : 'bg-emerald-600 border-emerald-500/50'
+          }`}
+        >
+          {saveToast.variant === 'error' ? (
+            <AlertCircle className="w-5 h-5 text-white flex-shrink-0" />
+          ) : saveToast.variant === 'saving' ? (
+            <RefreshCw className="w-5 h-5 text-white animate-spin flex-shrink-0" />
+          ) : (
+            <CheckCircle className="w-5 h-5 text-white flex-shrink-0" />
+          )}
+          <span>{saveToast.message}</span>
         </div>
       )}
 
@@ -294,11 +409,31 @@ export const AdminModal: React.FC = () => {
               {/* Multi-Device Live Server Sync Indicator */}
               <div
                 onClick={() => syncToServer()}
-                className="cursor-pointer hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold shadow-xs hover:bg-emerald-100 transition-colors"
+                className={`cursor-pointer hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-xs transition-colors ${
+                  syncStatus === 'offline'
+                    ? 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100'
+                    : syncStatus === 'saving'
+                    ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                    : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                }`}
                 title="Click to force re-sync with host server"
               >
-                <span className={`w-2 h-2 rounded-full ${syncStatus === 'saving' ? 'bg-amber-500 animate-ping' : 'bg-emerald-500 animate-pulse'}`} />
-                <span>{syncStatus === 'saving' ? 'Syncing...' : 'Multi-Device Sync Active'}</span>
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    syncStatus === 'saving'
+                      ? 'bg-amber-500 animate-ping'
+                      : syncStatus === 'offline'
+                      ? 'bg-rose-500'
+                      : 'bg-emerald-500 animate-pulse'
+                  }`}
+                />
+                <span>
+                  {syncStatus === 'saving'
+                    ? 'Syncing to Server...'
+                    : syncStatus === 'offline'
+                    ? 'Local Browser Only (Sync Offline)'
+                    : 'Multi-Device Sync Active'}
+                </span>
               </div>
 
               <a
@@ -414,6 +549,27 @@ export const AdminModal: React.FC = () => {
               <span>Testimonials ({formData.testimonials.length})</span>
             </button>
           </div>
+
+          {/* Offline Sync Warning Banner */}
+          {syncStatus === 'offline' && (
+            <div className="mx-6 mt-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-sans flex items-start gap-2.5 shadow-2xs">
+              <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold">
+                  Remote Multi-Device Sync is Offline — Edits Currently Save on This Browser Only
+                </p>
+                <p className="text-amber-800 leading-relaxed">
+                  To push Admin edits and uploads live to all mobile phones and other laptops on{' '}
+                  <span className="font-mono font-semibold">levlox.in</span>, add{' '}
+                  <span className="font-mono font-semibold">GITHUB_TOKEN</span> (or{' '}
+                  <span className="font-mono font-semibold">KV_REST_API_URL</span> +{' '}
+                  <span className="font-mono font-semibold">KV_REST_API_TOKEN</span>, and{' '}
+                  <span className="font-mono font-semibold">BLOB_READ_WRITE_TOKEN</span> for file uploads) in Vercel
+                  Project Settings &rarr; Environment Variables, then redeploy.
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Main Tab Content Body */}
           <div className="p-6 overflow-y-auto flex-1 space-y-6">
