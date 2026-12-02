@@ -174,19 +174,23 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
   });
 
   // Server Sync Engine: Synchronizes data across all laptops, phones, and devices on the network
-  const syncWithServer = async () => {
+  const syncWithServer = async (forceCheck = false) => {
     let remoteAvailable = false;
     try {
       let res = await fetch(`/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
       const apiContentType = res?.headers.get('content-type') || '';
-      if (res && res.ok && apiContentType.includes('application/json')) {
+      const syncHeader = res?.headers.get('x-levlox-sync');
+      if (res && res.ok && apiContentType.includes('application/json') && syncHeader !== 'unconfigured') {
         remoteAvailable = true;
-      } else {
+      } else if (!res || !res.ok || !apiContentType.includes('application/json')) {
         res = await fetch(`/liveContent.json?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
       }
+
       if (res && res.ok) {
         const remote = await res.json();
         if (remote && typeof remote === 'object') {
+          let pendingPush: Record<string, TrainerContent> | null = null;
+
           setContentStore((prev) => {
             const updatedStore: Record<string, TrainerContent> = { ...prev };
             const toPush: Record<string, TrainerContent> = {};
@@ -221,28 +225,34 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
               } catch {}
             }
 
-            // If this laptop has local unsynced edits and remote API is available, broadcast them
             if (remoteAvailable && hasLocalUnsynced && Object.keys(toPush).length > 0) {
-              setSyncStatus('saving');
-              fetch('/api/content', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(toPush),
-              })
-                .then(async (postRes) => {
-                  const ct = postRes.headers.get('content-type') || '';
-                  const data = ct.includes('application/json') ? await postRes.json().catch(() => null) : null;
-                  setSyncStatus(postRes.ok && data && data.ok !== false ? 'synced' : 'offline');
-                })
-                .catch(() => setSyncStatus('offline'));
-            } else {
-              setSyncStatus(remoteAvailable ? 'synced' : 'offline');
+              pendingPush = toPush;
             }
 
             return updatedStore;
           });
-          setSyncStatus('synced');
+
+          if (pendingPush) {
+            setSyncStatus('saving');
+            fetch('/api/content', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(pendingPush),
+            })
+              .then(async (postRes) => {
+                const ct = postRes.headers.get('content-type') || '';
+                const data = ct.includes('application/json') ? await postRes.json().catch(() => null) : null;
+                setSyncStatus(postRes.ok && data && data.ok !== false ? 'synced' : 'offline');
+              })
+              .catch(() => setSyncStatus('offline'));
+          } else {
+            setSyncStatus(remoteAvailable ? 'synced' : 'offline');
+          }
+          return;
         }
+      }
+      if (forceCheck || !remoteAvailable) {
+        setSyncStatus('offline');
       }
     } catch {
       setSyncStatus('offline');

@@ -6,7 +6,7 @@ const DEFAULT_GITHUB_BRANCH = 'main';
 const CONTENT_FILE_PATH = 'public/liveContent.json';
 const KV_KEY = 'levlox:liveContent';
 
-function setHeaders(res) {
+function setHeaders(res, syncState = 'configured') {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.setHeader('Pragma', 'no-cache');
@@ -14,6 +14,8 @@ function setHeaders(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Expose-Headers', 'X-Levlox-Sync');
+  res.setHeader('X-Levlox-Sync', syncState);
 }
 
 function getKvConfig() {
@@ -148,16 +150,24 @@ async function writeToGithub(gh, nextContent, sha) {
 }
 
 export default async function handler(req, res) {
-  setHeaders(res);
+  const kv = getKvConfig();
+  const gh = getGithubConfig();
+  const isConfigured = Boolean(kv || gh);
+
+  setHeaders(res, isConfigured ? 'configured' : 'unconfigured');
 
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
 
-  const kv = getKvConfig();
-  const gh = getGithubConfig();
+  if (!isConfigured) {
+    if (req.method === 'GET') {
+      // Serve bundled default JSON cleanly (HTTP 200) so visitors never see 503 console errors,
+      // while X-Levlox-Sync: unconfigured signals the Admin Panel that remote saves require env setup.
+      const bundled = await readBundledContent();
+      return res.status(200).json(bundled);
+    }
 
-  if (!kv && !gh) {
     return res.status(503).json({
       ok: false,
       configured: false,
