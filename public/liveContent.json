@@ -29,7 +29,34 @@
       "duration": "1h 24m 18s",
       "attendeesCount": 412
     },
-    "testimonials": []
+    "testimonials": [
+      {
+        "id": "test-1796220829696",
+        "name": "fsfgsfdg",
+        "role": "Software Engineer → Agentic AI Architect (32 LPA)",
+        "rating": 5,
+        "feedback": "sdfgsdrfgsdfg",
+        "initial": "F",
+        "imageUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85",
+        "videoDuration": "1:30",
+        "hasVideo": true,
+        "videoUrl": "",
+        "linkedinUrl": "https://linkedin.com"
+      },
+      {
+        "id": "test-1796219580612",
+        "name": "fasdfasdfasdf",
+        "role": "Software Engineer → Agentic AI Architect (32 LPA)",
+        "rating": 5,
+        "feedback": "asdfasd",
+        "initial": "F",
+        "imageUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85",
+        "videoDuration": "1:30",
+        "hasVideo": true,
+        "videoUrl": "",
+        "linkedinUrl": "https://linkedin.com"
+      }
+    ]
   },
   "asmi": {
     "heroVideoUrl": "https://www.levloxstudent.com/uploads/hero-banner/videos/Riswanth_Story_1795535555003_0fe6cf51.mp4",
