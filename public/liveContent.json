@@ -31,6 +31,19 @@
     },
     "testimonials": [
       {
+        "id": "test-1796221526715",
+        "name": "asdfasdfasdf",
+        "role": "Software Engineer → Agentic AI Architect (32 LPA)",
+        "rating": 5,
+        "feedback": "asdfadsfasdfsadfas",
+        "initial": "A",
+        "imageUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85",
+        "videoDuration": "1:30",
+        "hasVideo": true,
+        "videoUrl": "",
+        "linkedinUrl": "https://linkedin.com"
+      },
+      {
         "id": "test-1796220829696",
         "name": "fsfgsfdg",
         "role": "Software Engineer → Agentic AI Architect (32 LPA)",
