@@ -6,7 +6,7 @@ const DEFAULT_GITHUB_BRANCH = 'main';
 const CONTENT_FILE_PATH = 'public/liveContent.json';
 const KV_KEY = 'levlox:liveContent';
 
-function setHeaders(res, syncState = 'configured') {
+function setHeaders(res, syncState = 'configured', storageProvider = 'unconfigured') {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.setHeader('Pragma', 'no-cache');
@@ -14,8 +14,29 @@ function setHeaders(res, syncState = 'configured') {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  res.setHeader('Access-Control-Expose-Headers', 'X-Levlox-Sync');
+  res.setHeader('Access-Control-Expose-Headers', 'X-Levlox-Sync, X-Levlox-Storage');
   res.setHeader('X-Levlox-Sync', syncState);
+  res.setHeader('X-Levlox-Storage', storageProvider);
+}
+
+function getSupabaseConfig() {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+  if (!url || !key) return null;
+  return {
+    url: url.replace(/\/+$/, ''),
+    key,
+    table: process.env.SUPABASE_CONTENT_TABLE || 'levlox_content',
+  };
+}
+
+function getFirebaseConfig() {
+  const url = process.env.FIREBASE_DATABASE_URL;
+  if (!url) return null;
+  return {
+    url: url.replace(/\/+$/, ''),
+    auth: process.env.FIREBASE_AUTH_TOKEN || '',
+  };
 }
 
 function getKvConfig() {
@@ -60,6 +81,71 @@ async function readJsonBody(req) {
   return raw ? JSON.parse(raw) : {};
 }
 
+async function readFromSupabase(sb) {
+  const res = await fetch(`${sb.url}/rest/v1/${sb.table}?id=eq.live&select=data`, {
+    headers: {
+      apikey: sb.key,
+      Authorization: `Bearer ${sb.key}`,
+    },
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    throw new Error(`Supabase read failed (${res.status})`);
+  }
+  const rows = await res.json();
+  if (!Array.isArray(rows) || rows.length === 0 || !rows[0]?.data) {
+    return await readBundledContent();
+  }
+  return rows[0].data;
+}
+
+async function writeToSupabase(sb, nextContent) {
+  const res = await fetch(`${sb.url}/rest/v1/${sb.table}`, {
+    method: 'POST',
+    headers: {
+      apikey: sb.key,
+      Authorization: `Bearer ${sb.key}`,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates',
+    },
+    body: JSON.stringify({
+      id: 'live',
+      data: nextContent,
+      updated_at: new Date().toISOString(),
+    }),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Supabase write failed (${res.status}): ${errText.slice(0, 180)}`);
+  }
+}
+
+async function readFromFirebase(fb) {
+  const authSuffix = fb.auth ? `?auth=${encodeURIComponent(fb.auth)}` : '';
+  const res = await fetch(`${fb.url}/levloxContent.json${authSuffix}`, { cache: 'no-store' });
+  if (!res.ok) {
+    throw new Error(`Firebase read failed (${res.status})`);
+  }
+  const data = await res.json();
+  if (!data || typeof data !== 'object') {
+    return await readBundledContent();
+  }
+  return data;
+}
+
+async function writeToFirebase(fb, nextContent) {
+  const authSuffix = fb.auth ? `?auth=${encodeURIComponent(fb.auth)}` : '';
+  const res = await fetch(`${fb.url}/levloxContent.json${authSuffix}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(nextContent),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Firebase write failed (${res.status}): ${errText.slice(0, 180)}`);
+  }
+}
+
 async function readFromKv(kv) {
   const res = await fetch(`${kv.url}/get/${encodeURIComponent(KV_KEY)}`, {
     headers: { Authorization: `Bearer ${kv.token}` },
@@ -86,7 +172,6 @@ async function writeToKv(kv, nextContent) {
     body: JSON.stringify(serialized),
   });
   if (!res.ok) {
-    // Fallback to raw path style if REST endpoint expects raw string
     const rawRes = await fetch(`${kv.url}/set/${encodeURIComponent(KV_KEY)}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${kv.token}` },
@@ -150,11 +235,23 @@ async function writeToGithub(gh, nextContent, sha) {
 }
 
 export default async function handler(req, res) {
+  const sb = getSupabaseConfig();
+  const fb = getFirebaseConfig();
   const kv = getKvConfig();
   const gh = getGithubConfig();
-  const isConfigured = Boolean(kv || gh);
 
-  setHeaders(res, isConfigured ? 'configured' : 'unconfigured');
+  const provider = sb
+    ? 'supabase'
+    : fb
+    ? 'firebase'
+    : kv
+    ? 'kv'
+    : gh
+    ? 'github'
+    : 'unconfigured';
+
+  const isConfigured = provider !== 'unconfigured';
+  setHeaders(res, isConfigured ? 'configured' : 'unconfigured', provider);
 
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
@@ -162,8 +259,6 @@ export default async function handler(req, res) {
 
   if (!isConfigured) {
     if (req.method === 'GET') {
-      // Serve bundled default JSON cleanly (HTTP 200) so visitors never see 503 console errors,
-      // while X-Levlox-Sync: unconfigured signals the Admin Panel that remote saves require env setup.
       const bundled = await readBundledContent();
       return res.status(200).json(bundled);
     }
@@ -171,19 +266,25 @@ export default async function handler(req, res) {
     return res.status(503).json({
       ok: false,
       configured: false,
+      storage: 'unconfigured',
       error:
-        'Remote content sync is not configured yet. Add KV_REST_API_URL + KV_REST_API_TOKEN or GITHUB_TOKEN in Vercel Environment Variables and redeploy.',
+        'No cloud database is connected yet. Connect Supabase (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY), Firebase (FIREBASE_DATABASE_URL), Vercel KV, or GITHUB_TOKEN in Vercel Environment Variables and redeploy.',
     });
   }
 
   if (req.method === 'GET') {
     try {
-      const content = kv ? await readFromKv(kv) : (await readFromGithub(gh)).content;
+      let content;
+      if (sb) content = await readFromSupabase(sb);
+      else if (fb) content = await readFromFirebase(fb);
+      else if (kv) content = await readFromKv(kv);
+      else content = (await readFromGithub(gh)).content;
       return res.status(200).json(content);
     } catch (err) {
       return res.status(500).json({
         ok: false,
         configured: true,
+        storage: provider,
         error: err?.message || 'Failed to load remote content',
       });
     }
@@ -194,6 +295,20 @@ export default async function handler(req, res) {
       const incoming = await readJsonBody(req);
       if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
         return res.status(400).json({ ok: false, error: 'Invalid content payload' });
+      }
+
+      if (sb) {
+        const existing = await readFromSupabase(sb).catch(() => ({}));
+        const merged = { ...existing, ...incoming };
+        await writeToSupabase(sb, merged);
+        return res.status(200).json({ ok: true, storage: 'supabase', data: merged });
+      }
+
+      if (fb) {
+        const existing = await readFromFirebase(fb).catch(() => ({}));
+        const merged = { ...existing, ...incoming };
+        await writeToFirebase(fb, merged);
+        return res.status(200).json({ ok: true, storage: 'firebase', data: merged });
       }
 
       if (kv) {
@@ -211,6 +326,7 @@ export default async function handler(req, res) {
       return res.status(500).json({
         ok: false,
         configured: true,
+        storage: provider,
         error: err?.message || 'Failed to save content remotely',
       });
     }

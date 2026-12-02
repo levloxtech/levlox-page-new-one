@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { getGoogleDriveFallbackImageUrl } from '../utils/videoUtils';
 
 interface AdaptiveThumbnailProps {
   src: string;
@@ -23,11 +24,18 @@ export const AdaptiveThumbnail: React.FC<AdaptiveThumbnailProps> = ({
   onRatioDetected,
   bottomGradient = false,
 }) => {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [failedPrimaryForSrc, setFailedPrimaryForSrc] = useState<string | null>(null);
+  const [failedDriveForSrc, setFailedDriveForSrc] = useState<string | null>(null);
   const [imageRatio, setImageRatio] = useState<'landscape' | 'portrait' | 'square'>('landscape');
   const imgRef = useRef<HTMLImageElement>(null);
 
-  const resolvedSrc = failedSrc === src ? fallbackSrc : src;
+  const driveFallback = getGoogleDriveFallbackImageUrl(src);
+  const resolvedSrc =
+    failedPrimaryForSrc !== src
+      ? src
+      : driveFallback && failedDriveForSrc !== src && driveFallback !== src
+      ? driveFallback
+      : fallbackSrc;
 
   const detectRatio = useCallback(
     (img: HTMLImageElement) => {
@@ -92,8 +100,10 @@ export const AdaptiveThumbnail: React.FC<AdaptiveThumbnailProps> = ({
           alt={alt}
           onLoad={(e) => detectRatio(e.currentTarget)}
           onError={() => {
-            if (resolvedSrc !== fallbackSrc) {
-              setFailedSrc(src);
+            if (failedPrimaryForSrc !== src) {
+              setFailedPrimaryForSrc(src);
+            } else if (driveFallback && failedDriveForSrc !== src) {
+              setFailedDriveForSrc(src);
             }
           }}
           className={

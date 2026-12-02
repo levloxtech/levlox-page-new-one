@@ -39,7 +39,9 @@ export const AdminModal: React.FC = () => {
     updateContent,
     resetContent,
     syncToServer,
+    pushAllToServer,
     syncStatus,
+    storageProvider,
     selectedTrainerId,
     setSelectedTrainerId,
   } = useAdminContent();
@@ -139,7 +141,7 @@ export const AdminModal: React.FC = () => {
       data.heroVideoUrl,
       data.heroThumbnailUrl,
       data.previousWorkshop?.videoUrl,
-      ...(data.testimonials || []).flatMap((t) => [t.videoUrl, t.linkedinUrl]),
+      ...(data.testimonials || []).flatMap((t) => [t.imageUrl, t.videoUrl, t.linkedinUrl]),
     ];
     return urls.some((u) => typeof u === 'string' && u.trim().startsWith('blob:'));
   };
@@ -235,6 +237,7 @@ export const AdminModal: React.FC = () => {
     if (
       url.startsWith('/uploads/') ||
       url.includes('.blob.vercel-storage.com/') ||
+      url.includes('supabase.co/storage/') ||
       (url.includes('raw.githubusercontent.com/') && url.includes('/public/uploads/')) ||
       url.includes('res.cloudinary.com/')
     ) {
@@ -416,7 +419,7 @@ export const AdminModal: React.FC = () => {
                     ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
                     : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                 }`}
-                title="Click to force re-sync with host server"
+                title="Click to force re-sync with cloud database"
               >
                 <span
                   className={`w-2 h-2 rounded-full ${
@@ -429,12 +432,46 @@ export const AdminModal: React.FC = () => {
                 />
                 <span>
                   {syncStatus === 'saving'
-                    ? 'Syncing to Server...'
+                    ? 'Syncing to DB...'
                     : syncStatus === 'offline'
-                    ? 'Local Browser Only (Sync Offline)'
-                    : 'Multi-Device Sync Active'}
+                    ? 'Local Only (No Cloud DB)'
+                    : `DB Active (${
+                        storageProvider === 'supabase'
+                          ? 'Supabase'
+                          : storageProvider === 'firebase'
+                          ? 'Firebase'
+                          : storageProvider === 'kv'
+                          ? 'Vercel KV'
+                          : storageProvider === 'github'
+                          ? 'GitHub DB'
+                          : storageProvider === 'local-dev'
+                          ? 'Local Server'
+                          : 'Cloud'
+                      })`}
                 </span>
               </div>
+
+              {syncStatus !== 'offline' && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    showToast('Pushing all trainer updates to cloud database...', 'saving');
+                    const ok = await pushAllToServer();
+                    showToast(
+                      ok
+                        ? 'All trainers & testimonials pushed to live cloud database!'
+                        : 'Push failed — check database configuration in Vercel.',
+                      ok ? 'success' : 'error',
+                      4500
+                    );
+                  }}
+                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-xs font-semibold text-purple-700 border border-purple-200 transition-colors cursor-pointer"
+                  title="Broadcast all local browser trainer content & testimonials to cloud DB"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Push All to DB</span>
+                </button>
+              )}
 
               <a
                 href={currentMember.route}
@@ -556,17 +593,27 @@ export const AdminModal: React.FC = () => {
               <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <p className="font-bold">
-                  Remote Multi-Device Sync is Offline — Edits Currently Save on This Browser Only
+                  No Cloud Database Connected Yet — Edits Only Show in This Chrome Profile
                 </p>
                 <p className="text-amber-800 leading-relaxed">
-                  To push Admin edits and uploads live to all mobile phones and other laptops on{' '}
-                  <span className="font-mono font-semibold">levlox.in</span>, add{' '}
-                  <span className="font-mono font-semibold">GITHUB_TOKEN</span> (or{' '}
-                  <span className="font-mono font-semibold">KV_REST_API_URL</span> +{' '}
-                  <span className="font-mono font-semibold">KV_REST_API_TOKEN</span>, and{' '}
-                  <span className="font-mono font-semibold">BLOB_READ_WRITE_TOKEN</span> for file uploads) in Vercel
-                  Project Settings &rarr; Environment Variables, then redeploy.
+                  That is why uploaded testimonials/images show in this login profile only and do not appear in another
+                  email/browser profile. Connect any one cloud database in{' '}
+                  <strong>Vercel Project Settings &rarr; Environment Variables</strong> and redeploy:
                 </p>
+                <ul className="list-disc list-inside text-amber-900 space-y-0.5 pt-0.5 font-mono text-[11px]">
+                  <li>
+                    <strong>Supabase (DB + Media Storage):</strong> SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
+                  </li>
+                  <li>
+                    <strong>Firebase Realtime DB:</strong> FIREBASE_DATABASE_URL
+                  </li>
+                  <li>
+                    <strong>Vercel KV / Upstash:</strong> KV_REST_API_URL + KV_REST_API_TOKEN (+ BLOB_READ_WRITE_TOKEN)
+                  </li>
+                  <li>
+                    <strong>GitHub Repo DB + Media:</strong> GITHUB_TOKEN
+                  </li>
+                </ul>
               </div>
             </div>
           )}
@@ -1108,11 +1155,17 @@ export const AdminModal: React.FC = () => {
                       key={item.id}
                       className="p-4.5 rounded-2xl bg-white border border-[#E3DCF0] shadow-sm flex gap-3.5 items-start relative group hover:border-purple-300 transition-all hover:shadow-md"
                     >
-                      <img
-                        src={item.imageUrl}
-                        alt={item.name}
-                        className="w-14 h-16 rounded-xl object-cover flex-shrink-0 border border-slate-200 shadow-sm"
-                      />
+                      {item.imageUrl ? (
+                        <img
+                          src={parseImageUrl(item.imageUrl) || item.imageUrl}
+                          alt={item.name}
+                          className="w-14 h-16 rounded-xl object-cover flex-shrink-0 border border-slate-200 shadow-sm bg-slate-100"
+                        />
+                      ) : (
+                        <div className="w-14 h-16 rounded-xl flex items-center justify-center flex-shrink-0 border border-purple-200 bg-purple-50 text-purple-700 font-bold text-lg">
+                          {item.initial || item.name?.charAt(0) || 'S'}
+                        </div>
+                      )}
                       <div className="flex-1 min-w-0 pr-14">
                         <div className="flex items-center gap-2">
                           <h5 className="text-sm font-bold text-[#2D223B] truncate font-sans">{item.name}</h5>
@@ -1290,36 +1343,17 @@ export const AdminModal: React.FC = () => {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-slate-700">
-                    Thumbnail Photo URL / Image Link
-                  </label>
-                  <span className="text-[11px] text-slate-500">Supports Google Drive or image URLs</span>
-                </div>
-                <input
-                  type="url"
-                  value={editingTestimonial.imageUrl}
-                  onChange={(e) =>
-                    setEditingTestimonial({ ...editingTestimonial, imageUrl: e.target.value })
+                <MediaInputControl
+                  label="Student Thumbnail Photo"
+                  type="image"
+                  value={editingTestimonial.imageUrl || ''}
+                  onChange={(url) =>
+                    setEditingTestimonial({ ...editingTestimonial, imageUrl: url })
                   }
                   placeholder="https://images.unsplash.com/... or Google Drive image link"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF9FC] border border-[#DDD5EB] rounded-xl text-sm text-[#2D223B] focus:outline-none focus:border-purple-600 focus:bg-white focus:ring-4 focus:ring-purple-500/10 font-mono text-xs"
+                  tip="Upload a student portrait photo or paste a public Google Drive / image URL."
+                  accentColor="#8B5CF6"
                 />
-                {editingTestimonial.imageUrl && (
-                  <div className="mt-2 flex items-center gap-2.5 p-2 bg-purple-50/70 border border-purple-100 rounded-lg">
-                    <img
-                      src={parseImageUrl(editingTestimonial.imageUrl)}
-                      alt="Thumbnail preview"
-                      className="w-10 h-10 rounded-lg object-cover border border-purple-200"
-                      onError={(e) => {
-                        (e.currentTarget as HTMLElement).style.display = 'none';
-                      }}
-                    />
-                    <span className="text-[11px] text-purple-800 font-medium">
-                      Student photo preview verified
-                    </span>
-                  </div>
-                )}
               </div>
 
               <div>
@@ -1369,7 +1403,11 @@ export const AdminModal: React.FC = () => {
                         />
                       </div>
                     );
-                  } else if (parsed.type === 'direct' && parsed.embedUrl && parsed.embedUrl.startsWith('http')) {
+                  } else if (
+                    parsed.type === 'direct' &&
+                    parsed.embedUrl &&
+                    (parsed.embedUrl.startsWith('http') || parsed.embedUrl.startsWith('/'))
+                  ) {
                     return (
                       <div className="mt-3 aspect-video w-full rounded-xl overflow-hidden bg-black border border-purple-200 shadow-md">
                         <video

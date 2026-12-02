@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Play, Star, X, ExternalLink } from 'lucide-r
 import { type TestimonialItem } from '../data/testimonialsData';
 import { useTheme } from '../context/ThemeContext';
 import { useAdminContent } from '../context/AdminContentContext';
-import { parseVideoUrl, parseImageUrl } from '../utils/videoUtils';
+import { parseVideoUrl, parseImageUrl, getGoogleDriveFallbackImageUrl } from '../utils/videoUtils';
 
 export const Testimonials: React.FC = () => {
   const { currentMember } = useTheme();
@@ -65,19 +65,27 @@ export const Testimonials: React.FC = () => {
           </div>
         ) : (
           <div className="relative px-0 md:px-12">
-            {/* Left Side Button - Hidden on mobile, visible on laptop/desktop */}
-            <button
-              onClick={() => scroll('left')}
-              className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full border border-theme-border bg-theme-surface/95 hover:bg-theme-surface text-theme-typo shadow-xl items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 backdrop-blur-md -translate-x-3 lg:-translate-x-5"
-              aria-label="Scroll testimonials left"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
+            {/* Left Side Button - Only visible when scrollable on laptop/desktop */}
+            {testimonials.length > 3 && (
+              <button
+                onClick={() => scroll('left')}
+                className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full border border-theme-border bg-theme-surface/95 hover:bg-theme-surface text-theme-typo shadow-xl items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 backdrop-blur-md -translate-x-3 lg:-translate-x-5"
+                aria-label="Scroll testimonials left"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+            )}
 
             {/* Center Carousel Track */}
             <div
               ref={scrollContainerRef}
-              className="flex gap-4 sm:gap-5 overflow-x-auto scroll-smooth pb-4 pt-1 select-none -mx-4 px-4 sm:mx-0 sm:px-0 touch-pan-x"
+              className={`flex gap-4 sm:gap-5 overflow-x-auto scroll-smooth pb-4 pt-1 select-none -mx-4 px-4 sm:mx-0 sm:px-0 touch-pan-x ${
+                testimonials.length === 1
+                  ? 'justify-center'
+                  : testimonials.length <= 3
+                  ? 'md:justify-center'
+                  : ''
+              }`}
               style={{
                 scrollbarWidth: 'none',
                 msOverflowStyle: 'none',
@@ -89,12 +97,20 @@ export const Testimonials: React.FC = () => {
                   parseImageUrl(item.imageUrl) ||
                   (item.videoUrl ? parseVideoUrl(item.videoUrl).thumbnailUrl : '') ||
                   '';
+                const fallbackDriveThumb = getGoogleDriveFallbackImageUrl(item.imageUrl || item.videoUrl);
 
                 return (
                   <div
                     key={item.id}
-                    className="w-[240px] sm:w-[268px] h-[395px] sm:h-[420px] flex-shrink-0 rounded-[24px] overflow-hidden shadow-xl border border-white/10 relative transition-all duration-300 group hover:-translate-y-1 hover:shadow-2xl bg-[#090a14]"
+                    className="w-[248px] sm:w-[272px] h-[400px] sm:h-[425px] flex-shrink-0 rounded-[24px] overflow-hidden shadow-xl border border-white/15 relative transition-all duration-300 group hover:-translate-y-1.5 hover:shadow-2xl bg-[#090a14]"
                   >
+                    {/* Top Duration Pill Badge */}
+                    {item.videoDuration && (
+                      <div className="absolute top-3.5 left-3.5 z-20 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-mono font-semibold text-white/95 shadow-sm">
+                        {item.videoDuration}
+                      </div>
+                    )}
+
                     {/* 1. Full-Card Background Video / Photo Thumbnail */}
                     {itemThumbnail ? (
                       <img
@@ -102,7 +118,13 @@ export const Testimonials: React.FC = () => {
                         alt={item.name}
                         className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                         onError={(e) => {
-                          (e.currentTarget as HTMLElement).style.display = 'none';
+                          const imgEl = e.currentTarget;
+                          if (fallbackDriveThumb && !imgEl.dataset.fallbackTried) {
+                            imgEl.dataset.fallbackTried = 'true';
+                            imgEl.src = fallbackDriveThumb;
+                            return;
+                          }
+                          imgEl.style.display = 'none';
                         }}
                       />
                     ) : (
@@ -184,14 +206,16 @@ export const Testimonials: React.FC = () => {
               })}
             </div>
 
-            {/* Right Side Button - Hidden on mobile, visible on laptop/desktop */}
-            <button
-              onClick={() => scroll('right')}
-              className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full border border-theme-border bg-theme-surface/95 hover:bg-theme-surface text-theme-typo shadow-xl items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 backdrop-blur-md translate-x-3 lg:translate-x-5"
-              aria-label="Scroll testimonials right"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
+            {/* Right Side Button - Only visible when scrollable on laptop/desktop */}
+            {testimonials.length > 3 && (
+              <button
+                onClick={() => scroll('right')}
+                className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full border border-theme-border bg-theme-surface/95 hover:bg-theme-surface text-theme-typo shadow-xl items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 backdrop-blur-md translate-x-3 lg:translate-x-5"
+                aria-label="Scroll testimonials right"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            )}
           </div>
         )}
 
@@ -276,7 +300,7 @@ export const Testimonials: React.FC = () => {
                 } else if (
                   parsed.type === 'direct' &&
                   parsed.embedUrl &&
-                  parsed.embedUrl.startsWith('http') &&
+                  (parsed.embedUrl.startsWith('http') || parsed.embedUrl.startsWith('/')) &&
                   !parsed.embedUrl.includes('linkedin.com')
                 ) {
                   return (

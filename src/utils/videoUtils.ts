@@ -162,3 +162,27 @@ export function parseImageUrl(url?: string): string {
 
   return cleaned;
 }
+
+/**
+ * Returns an alternate public Google Drive thumbnail endpoint when lh3 fails across different browser sessions.
+ */
+export function getGoogleDriveFallbackImageUrl(url?: string): string {
+  if (!url || !url.trim()) return '';
+  const cleaned = extractRawUrl(url);
+  if (
+    cleaned.includes('drive.google.com') ||
+    cleaned.includes('docs.google.com') ||
+    cleaned.includes('googleusercontent.com') ||
+    cleaned.includes('/file/d/')
+  ) {
+    const fileIdMatch =
+      cleaned.match(/\/file(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]+)/i) ||
+      cleaned.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i) ||
+      cleaned.match(/[?&]id=([a-zA-Z0-9_-]+)/i);
+
+    if (fileIdMatch && fileIdMatch[1]) {
+      return `https://drive.google.com/thumbnail?id=${fileIdMatch[1]}&sz=w1200`;
+    }
+  }
+  return '';
+}

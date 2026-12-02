@@ -132,7 +132,9 @@ interface AdminContentContextType {
   updateContent: (memberId: string, patch: Partial<TrainerContent>) => void;
   resetContent: (memberId: string) => void;
   syncToServer: () => Promise<void>;
+  pushAllToServer: () => Promise<boolean>;
   syncStatus: 'synced' | 'saving' | 'offline';
+  storageProvider: string;
   isAuthenticated: boolean;
   login: (email: string, pass: string) => boolean;
   logout: () => void;
@@ -147,6 +149,7 @@ const AdminContentContext = createContext<AdminContentContextType | undefined>(u
 export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const memberIds = ['mine', 'asmi', 'sathik', 'hari'];
   const [syncStatus, setSyncStatus] = useState<'synced' | 'saving' | 'offline'>('synced');
+  const [storageProvider, setStorageProvider] = useState<string>('checking');
 
   const [contentStore, setContentStore] = useState<Record<string, TrainerContent>>(() => {
     const initial: Record<string, TrainerContent> = {};
@@ -180,10 +183,15 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
       let res = await fetch(`/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
       const apiContentType = res?.headers.get('content-type') || '';
       const syncHeader = res?.headers.get('x-levlox-sync');
+      const providerHeader = res?.headers.get('x-levlox-storage');
       if (res && res.ok && apiContentType.includes('application/json') && syncHeader !== 'unconfigured') {
         remoteAvailable = true;
-      } else if (!res || !res.ok || !apiContentType.includes('application/json')) {
-        res = await fetch(`/liveContent.json?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+        setStorageProvider(providerHeader || 'local-dev');
+      } else {
+        setStorageProvider(providerHeader || 'unconfigured');
+        if (!res || !res.ok || !apiContentType.includes('application/json')) {
+          res = await fetch(`/liveContent.json?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+        }
       }
 
       if (res && res.ok) {
@@ -242,6 +250,7 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
               .then(async (postRes) => {
                 const ct = postRes.headers.get('content-type') || '';
                 const data = ct.includes('application/json') ? await postRes.json().catch(() => null) : null;
+                if (data?.storage) setStorageProvider(data.storage);
                 setSyncStatus(postRes.ok && data && data.ok !== false ? 'synced' : 'offline');
               })
               .catch(() => setSyncStatus('offline'));
@@ -324,6 +333,7 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
           }
           const payload = await res.json().catch(() => null);
           if (payload && payload.ok !== false && !payload.error) {
+            if (payload.storage) setStorageProvider(payload.storage);
             setSyncStatus('synced');
           } else {
             setSyncStatus('offline');
@@ -390,6 +400,29 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     } catch {}
   };
 
+  const pushAllToServer = async (): Promise<boolean> => {
+    setSyncStatus('saving');
+    try {
+      const res = await fetch('/api/content', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(contentStore),
+      });
+      const ct = res.headers.get('content-type') || '';
+      const payload = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      if (res.ok && payload && payload.ok !== false && !payload.error) {
+        if (payload.storage) setStorageProvider(payload.storage);
+        setSyncStatus('synced');
+        return true;
+      }
+      setSyncStatus('offline');
+      return false;
+    } catch {
+      setSyncStatus('offline');
+      return false;
+    }
+  };
+
   return (
     <AdminContentContext.Provider
       value={{
@@ -397,7 +430,9 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
         updateContent,
         resetContent,
         syncToServer: syncWithServer,
+        pushAllToServer,
         syncStatus,
+        storageProvider,
         isAuthenticated,
         login,
         logout,

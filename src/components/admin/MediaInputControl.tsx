@@ -37,7 +37,8 @@ export const MediaInputControl: React.FC<MediaInputControlProps> = ({
     value &&
       (value.startsWith('/uploads/') ||
         value.includes('.blob.vercel-storage.com/') ||
-        value.includes('raw.githubusercontent.com/') && value.includes('/public/uploads/') ||
+        value.includes('supabase.co/storage/') ||
+        (value.includes('raw.githubusercontent.com/') && value.includes('/public/uploads/')) ||
         value.includes('res.cloudinary.com/'))
   );
   const isUploadedFile = isHostedUpload || isBlobUrl;
