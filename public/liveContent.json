@@ -72,7 +72,7 @@
     ]
   },
   "asmi": {
-    "heroVideoUrl": "https://www.levloxstudent.com/uploads/hero-banner/videos/Riswanth_Story_1795535555003_0fe6cf51.mp4",
+    "heroVideoUrl": "https://drive.google.com/file/d/15aRbFMdAETClMgbCCNOdW8aCDVkIuBWp/view?usp=sharing",
     "heroDuration": "19:18",
     "nextWorkshop": {
       "id": "ws-asmi-01",
@@ -96,12 +96,51 @@
     "previousWorkshop": {
       "title": "Designing Fault-Tolerant Tool-Calling Agents in Enterprise Tech",
       "projectName": "Multi-Agent Code Review & Autonomous Deployment Squad",
-      "videoUrl": "",
+      "videoUrl": "blob:https://www.levlox.in/4472c4ec-1f6a-49ad-8f80-817794d6ddea",
       "duration": "1h 15m 40s",
       "attendeesCount": 380
     },
-    "testimonials": [],
-    "heroThumbnailUrl": "https://drive.google.com/file/d/16yNcV-3tT8E_yDfGZLGkYity99wppTpY/view?usp=sharing"
+    "testimonials": [
+      {
+        "id": "test-1796211141741",
+        "name": "Sasmitha",
+        "role": "",
+        "rating": 5,
+        "feedback": "Working on real-time AI projects and debugging complex workflows made me stand out from other candidates.",
+        "initial": "S",
+        "imageUrl": "https://drive.google.com/file/d/18Mo-lUeARq0a7qHWTk0T-EfRNHuFHpG9/view?usp=sharing",
+        "videoDuration": "1:31",
+        "hasVideo": true,
+        "videoUrl": "blob:https://www.levlox.in/69829325-b39d-4f4a-9720-15fa8c131ab3",
+        "linkedinUrl": "https://linkedin.com"
+      },
+      {
+        "id": "asmi-test-1",
+        "name": "Sadiya",
+        "role": "",
+        "rating": 5,
+        "feedback": "Asmi's direct feedback on agent workflows completely shifted my career. Her hands-on code reviews on LangGraph and prompt engineering helped me land an elite AI role.",
+        "initial": "S",
+        "imageUrl": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=700&q=85",
+        "videoDuration": "1:00",
+        "hasVideo": true,
+        "linkedinUrl": "https://linkedin.com",
+        "videoUrl": "blob:https://www.levlox.in/cd26ca8c-e412-400e-9a99-0360760e241f"
+      },
+      {
+        "id": "asmi-test-2",
+        "name": "Sowmiya",
+        "role": "",
+        "rating": 5,
+        "feedback": "Building production-ready AI workflows and implementing multi-agent systems gave me a strong advantage in technical interviews.",
+        "initial": "S",
+        "imageUrl": "https://drive.google.com/file/d/1bQ3OowPcAbPYYINdBTf891Vuyg02bLRt/view?usp=sharing",
+        "videoDuration": "1:08",
+        "hasVideo": true,
+        "linkedinUrl": "https://www.linkedin.com/in/sowmiya-g-6943a7422?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+        "videoUrl": "blob:https://www.levlox.in/06680a87-cf68-44c6-b99d-d8eb1333ad09"
+      }
+    ]
   },
   "sathik": {
     "heroVideoUrl": "https://drive.google.com/file/d/1J96Er2disbh1moVmbGm-7KXasikfDbgd/view?usp=sharing",
@@ -132,22 +171,47 @@
       "duration": "1h 19m 50s",
       "attendeesCount": 395
     },
-    "testimonials": []
+    "testimonials": [
+      {
+        "id": "sathik-test-1",
+        "name": "Pradeep Iyer",
+        "role": "Cybersecurity Engineer → AI Security Architect (38 LPA)",
+        "rating": 5,
+        "feedback": "Sathik's depth in enterprise compliance, automated red-teaming, and model governance was unprecedented. Best training investment of my career.",
+        "initial": "P",
+        "imageUrl": "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=700&q=85",
+        "videoDuration": "1:50",
+        "hasVideo": true,
+        "linkedinUrl": "https://linkedin.com"
+      },
+      {
+        "id": "sathik-test-2",
+        "name": "Ananya Sen",
+        "role": "Backend Developer → AI Infrastructure Lead (28 LPA)",
+        "rating": 5,
+        "feedback": "I learned how enterprise banks deploy RAG without data leaks. Transitioned into AI architecture seamlessly within 45 days.",
+        "initial": "A",
+        "imageUrl": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=700&q=85",
+        "videoDuration": "1:25",
+        "hasVideo": true,
+        "linkedinUrl": "https://linkedin.com"
+      }
+    ]
   },
   "hari": {
-    "heroVideoUrl": "https://drive.google.com/file/d/1LGxROATvNpeIms4qMaUcfkFJGTmwzHZf/view?usp=sharing",
+    "heroVideoUrl": "https://drive.google.com/file/d/1LGxROATvNpeIms4qMaUcfkFJGTmwzHZf/view?usp=drive_link",
     "heroDuration": "18:45",
     "nextWorkshop": {
-      "id": "ws-hari-01",
-      "title": "Sub-100ms Inference & Groq LPU Streaming Swarms",
-      "projectName": "High-Throughput Streaming Agent Architecture with Llama 3.3",
-      "instructor": "Hari",
-      "date": "Sunday, December 6, 2026",
+      "id": "ws-upcoming-01",
+      "title": "Building Autonomous Multi-Agent Workflows in Production",
+      "projectName": "Enterprise Self-Correcting RAG Agent with LangGraph",
+      "instructor": "Abdul Kalam Azad",
+      "date": "Sunday, November 22, 2026",
       "time": "8:00 PM – 10:00 PM IST",
-      "duration": "2 Hours Live LPU Benchmarking + Q&A",
-      "platform": "Live on Zoom + Groq LPU Sandbox Access",
-      "seatsRemaining": 22,
-      "totalSeats": 120,
+      "duration": "2 Hours Live Architecture + Live Q&A",
+      "platform": "Live on Zoom + Starter Code Access",
+      "seatsRemaining": 24,
+      "totalSeats": 150,
       "tags": [
         "LangGraph Loops",
         "Qdrant Vector DB",
@@ -157,13 +221,40 @@
       "recordingUrl": ""
     },
     "previousWorkshop": {
-      "title": "500+ Tokens/Sec Streaming Inference Under Concurrency",
-      "projectName": "Full-Stack Groq Agent Integration & Latency Benchmarks",
-      "videoUrl": "",
-      "duration": "1h 20m 15s",
-      "attendeesCount": 420
+      "title": "Real-World Production Case Study: 100k Req/min RAG Architecture",
+      "projectName": "Full-Stack Industrial Agentic Pipeline Walkthrough",
+      "videoUrl": "blob:https://www.levlox.in/d9e1a7e5-b41e-4018-ac72-6ae8d18357ac",
+      "duration": "1h 24m 18s",
+      "attendeesCount": 412
     },
-    "testimonials": [],
-    "heroThumbnailUrl": "https://drive.google.com/file/d/1oR9SbE0t8_K9MGUYyf3LPmkkY7RzjC7N/view?usp=sharing"
+    "testimonials": [
+      {
+        "id": "test-3",
+        "name": "Mahesh",
+        "role": "",
+        "rating": 5,
+        "feedback": "Working on real-time AI projects and debugging complex workflows made me stand out from other candidates.",
+        "initial": "M",
+        "imageUrl": "",
+        "videoDuration": "2:00",
+        "hasVideo": true,
+        "linkedinUrl": "",
+        "videoUrl": "blob:https://www.levlox.in/e0947c6a-8137-4f8a-a8ef-4f34a0451f9e"
+      },
+      {
+        "id": "test-4",
+        "name": "Guruyeshwanth",
+        "role": "",
+        "rating": 5,
+        "feedback": "Excellent experience! The content was battle-tested and production-focused. No toy projects—every project was enterprise grade.",
+        "initial": "G",
+        "imageUrl": "https://drive.google.com/file/d/1bSavFMAgSTZseFSwq9g2EBGYDPnLwxZ2/view?usp=sharing",
+        "videoDuration": "2:36",
+        "hasVideo": true,
+        "linkedinUrl": "https://www.linkedin.com/in/guru-yeshvandh-a9b5b6448?utm_source=share_via&utm_content=profile&utm_medium=member_ios",
+        "videoUrl": "blob:https://www.levlox.in/04e8e013-bb78-4595-98c6-28e9289cd0f9"
+      }
+    ],
+    "heroThumbnailUrl": ""
   }
 }
