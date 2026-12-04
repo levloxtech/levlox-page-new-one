@@ -205,12 +205,49 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
         setActiveVpsBaseUrl(vpsUrlHeader);
         setVpsUrl(vpsUrlHeader);
       }
-      if (res && res.ok && apiContentType.includes('application/json') && syncHeader !== 'unconfigured') {
+
+      // If /api/content is unavailable (e.g. Cloudflare Pages / Netlify static hosting),
+      // auto-discover the live VPS backend from public/vps-config.json or GitHub registry.
+      if (!res || !res.ok || !apiContentType.includes('application/json') || syncHeader === 'unconfigured') {
+        let discoveredVps = knownVps;
+        if (!discoveredVps) {
+          const cfgSources = [
+            `/vps-config.json?t=${Date.now()}`,
+            `https://raw.githubusercontent.com/levloxtech/levlox-page-new-one/main/public/vps-config.json?t=${Date.now()}`,
+          ];
+          for (const cfgUrl of cfgSources) {
+            try {
+              const cfgRes = await fetch(cfgUrl, { cache: 'no-store' });
+              if (cfgRes.ok) {
+                const cfgJson = await cfgRes.json();
+                if (cfgJson?.vpsUrl) {
+                  discoveredVps = String(cfgJson.vpsUrl).replace(/\/+$/, '');
+                  break;
+                }
+              }
+            } catch {}
+          }
+        }
+        if (discoveredVps) {
+          setActiveVpsBaseUrl(discoveredVps);
+          setVpsUrl(discoveredVps);
+          const vpsRes = await fetch(`${discoveredVps}/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+          const vpsCt = vpsRes?.headers.get('content-type') || '';
+          if (vpsRes && vpsRes.ok && vpsCt.includes('application/json')) {
+            res = vpsRes;
+            remoteAvailable = true;
+            setStorageProvider('vps');
+          }
+        }
+      } else {
         remoteAvailable = true;
         setStorageProvider(providerHeader || (knownVps ? 'vps' : 'local-dev'));
-      } else {
+      }
+
+      if (!remoteAvailable) {
         setStorageProvider(providerHeader || 'unconfigured');
-        if (!res || !res.ok || !apiContentType.includes('application/json')) {
+        const currentCt = res?.headers.get('content-type') || '';
+        if (!res || !res.ok || !currentCt.includes('application/json')) {
           res = await fetch(`/liveContent.json?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
         }
       }

@@ -4,6 +4,7 @@
 vps-backend/.env
 vps-backend/data/
 vps-backend/uploads/
+vps-backend/dist/
 
 # Logs
 logs

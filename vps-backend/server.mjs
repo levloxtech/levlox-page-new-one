@@ -8,6 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.env.PORT || '20025', 10);
 const DATA_DIR = path.join(__dirname, 'data');
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
+const DIST_DIR = path.join(__dirname, 'dist');
 const CONTENT_FILE = path.join(DATA_DIR, 'liveContent.json');
 const TUNNEL_FILE = path.join(DATA_DIR, 'tunnel-url.txt');
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB per video file (guarded by live free disk space)
@@ -31,6 +32,13 @@ try {
 } catch {}
 
 const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
   '.mov': 'video/quicktime',
@@ -174,7 +182,7 @@ const server = http.createServer(async (req, res) => {
   const tunnelUrl = await readCurrentTunnelUrl();
 
   // 1. Health & diagnostic status
-  if ((pathname === '/api/health' || pathname === '/') && req.method === 'GET') {
+  if (pathname === '/api/health' && req.method === 'GET') {
     let uploadFiles = [];
     try {
       uploadFiles = await fsp.readdir(UPLOADS_DIR);
@@ -507,6 +515,46 @@ const server = http.createServer(async (req, res) => {
     } catch {
       sendJson(res, 404, { error: 'File not found' });
       return;
+    }
+  }
+
+  // 5. Serve built Vite SPA (dist/) when present — allows running full site directly on VPS too
+  if ((req.method === 'GET' || req.method === 'HEAD') && !pathname.startsWith('/api/')) {
+    const cleanRel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    const candidate = path.resolve(DIST_DIR, cleanRel);
+    const hasExtension = path.extname(cleanRel) !== '';
+
+    const serveStaticFile = async (targetPath) => {
+      try {
+        const stat = await fsp.stat(targetPath);
+        if (!stat.isFile()) return false;
+        const ext = path.extname(targetPath).toLowerCase();
+        const ct = MIME_TYPES[ext] || 'application/octet-stream';
+        const isImmutable = targetPath.includes(`${path.sep}assets${path.sep}`);
+        res.writeHead(200, {
+          'Content-Length': stat.size,
+          'Content-Type': ct,
+          'Cache-Control': isImmutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+        });
+        if (req.method === 'HEAD') {
+          res.end();
+        } else {
+          fs.createReadStream(targetPath).pipe(res);
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    if (candidate.startsWith(DIST_DIR) && (await serveStaticFile(candidate))) {
+      return;
+    }
+    if (!hasExtension) {
+      const spaIndex = path.join(DIST_DIR, 'index.html');
+      if (await serveStaticFile(spaIndex)) {
+        return;
+      }
     }
   }
 
