@@ -114,7 +114,7 @@ export const Testimonials: React.FC = () => {
                 return (
                   <div
                     key={item.id}
-                    className="w-[248px] sm:w-[272px] h-[400px] sm:h-[425px] flex-shrink-0 rounded-[24px] overflow-hidden shadow-xl border border-white/15 relative transition-all duration-300 group hover:-translate-y-1.5 hover:shadow-2xl bg-[#090a14]"
+                    className="w-[248px] sm:w-[272px] h-[400px] sm:h-[425px] flex-shrink-0 rounded-[24px] overflow-hidden shadow-[0_18px_45px_-12px_rgba(15,23,42,0.18)] border border-white/30 relative transition-all duration-300 group hover:-translate-y-1.5 hover:shadow-2xl bg-white/10 backdrop-blur-md"
                   >
                     {isCardPlaying ? (
                       /* Active Inline Video Playback Inside Card */
@@ -168,17 +168,17 @@ export const Testimonials: React.FC = () => {
                       <>
                         {/* Top Duration Pill Badge */}
                         {item.videoDuration && (
-                          <div className="absolute top-3.5 left-3.5 z-20 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-mono font-semibold text-white/95 shadow-sm">
+                          <div className="absolute top-3.5 left-3.5 z-20 px-2.5 py-1 rounded-full bg-black/30 backdrop-blur-md border border-white/25 text-[10px] font-mono font-semibold text-white shadow-sm">
                             {item.videoDuration}
                           </div>
                         )}
 
-                        {/* 1. Full-Card Background Video / Photo Thumbnail */}
+                        {/* 1. Full-Card Background Video / Photo Thumbnail (top-aligned so heads are never clipped) */}
                         {itemThumbnail ? (
                           <img
                             src={itemThumbnail}
                             alt={item.name}
-                            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                            className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
                             onError={(e) => {
                               const imgEl = e.currentTarget;
                               if (fallbackDriveThumb && !imgEl.dataset.fallbackTried) {
@@ -190,9 +190,14 @@ export const Testimonials: React.FC = () => {
                             }}
                           />
                         ) : (
-                          <div className="absolute inset-0 bg-gradient-to-b from-[#18192d] via-[#121324] to-[#090a14] flex items-center justify-center">
+                          <div
+                            className="absolute inset-0 backdrop-blur-md flex items-center justify-center"
+                            style={{
+                              background: `linear-gradient(160deg, ${currentMember.colors.dominant}26 0%, rgba(15, 23, 42, 0.45) 100%)`,
+                            }}
+                          >
                             <div
-                              className="w-20 h-20 rounded-full flex items-center justify-center text-2xl font-bold text-white shadow-xl opacity-60"
+                              className="w-20 h-20 rounded-full flex items-center justify-center text-2xl font-bold text-white shadow-xl opacity-80"
                               style={{ backgroundColor: currentMember.colors.dominant }}
                             >
                               {item.initial || item.name.charAt(0) || 'S'}
@@ -200,8 +205,8 @@ export const Testimonials: React.FC = () => {
                           </div>
                         )}
 
-                        {/* 2. Transparent Dark Gradient Overlay */}
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#090a14] via-[#090a14]/85 via-50% to-transparent pointer-events-none" />
+                        {/* 2. Subtle Transparent Frosted Bottom Scrim (keeps full portrait transparent & bright) */}
+                        <div className="absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-black/65 via-black/25 via-45% to-transparent pointer-events-none" />
 
                         {/* 3. Circular White Play Button on Right Side (Plays right inside card) */}
                         <button
