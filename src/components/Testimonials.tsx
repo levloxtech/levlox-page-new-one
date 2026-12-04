@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Play, Star, X } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAdminContent } from '../context/AdminContentContext';
@@ -246,8 +247,8 @@ export const Testimonials: React.FC = () => {
           </div>
         )}
 
-        {/* Full-Frame Uncropped Video Player Overlay when clicking Play on any Testimonial */}
-        {selectedItem && (() => {
+        {/* Full-Frame Uncropped Video Player Overlay (Portal above Header & Mobile Nav) */}
+        {selectedItem && typeof document !== 'undefined' && (() => {
           const videoTarget =
             selectedItem.videoUrl ||
             (selectedItem.linkedinUrl && !selectedItem.linkedinUrl.includes('linkedin.com')
@@ -255,21 +256,21 @@ export const Testimonials: React.FC = () => {
               : '');
           const parsedVideo = parseVideoUrl(videoTarget);
 
-          return (
+          return createPortal(
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md animate-fade-in"
+              className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-fade-in"
               onClick={() => setPlayingId(null)}
             >
               <div
-                className="relative w-full max-w-4xl bg-black rounded-2xl sm:rounded-3xl overflow-hidden border border-white/15 shadow-2xl"
+                className="relative w-full max-w-4xl bg-black rounded-2xl sm:rounded-3xl overflow-hidden border border-white/15 shadow-2xl flex flex-col"
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Clean Top Bar: Name & Close Button */}
-                <div className="flex items-center justify-between px-4 sm:px-5 py-3 bg-black/75 border-b border-white/10 text-white">
-                  <div className="min-w-0 pr-3">
-                    <h4 className="text-sm sm:text-base font-bold truncate">{selectedItem.name}</h4>
+                <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 bg-[#0B0F19] border-b border-white/10 text-white flex-shrink-0">
+                  <div className="min-w-0 pr-3 space-y-0.5">
+                    <h4 className="text-sm sm:text-base font-bold leading-snug truncate">{selectedItem.name}</h4>
                     {selectedItem.role && (
-                      <p className="text-[11px] text-slate-300 truncate">{selectedItem.role}</p>
+                      <p className="text-xs text-slate-300 leading-snug truncate">{selectedItem.role}</p>
                     )}
                   </div>
                   <button
@@ -316,7 +317,8 @@ export const Testimonials: React.FC = () => {
                   )}
                 </div>
               </div>
-            </div>
+            </div>,
+            document.body
           );
         })()}
       </div>

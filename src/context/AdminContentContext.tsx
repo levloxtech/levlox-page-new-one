@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import type { TestimonialItem } from '../data/testimonialsData';
 import { DEFAULT_WORKSHOP, type WorkshopDetails } from '../data/workshopData';
-import { setActiveVpsBaseUrl } from '../utils/videoUtils';
+import { setActiveVpsBaseUrl, getActiveVpsBaseUrl } from '../utils/videoUtils';
 
 export interface PreviousWorkshopDetails {
   title: string;
@@ -180,11 +180,23 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     return initial;
   });
 
-  // Server Sync Engine: Synchronizes data across all laptops, phones, and devices on the network
+  // Server Sync Engine: Talks directly to VPS once known (saving Vercel function invocations)
+  const lastSyncAtRef = useRef<number>(0);
+
   const syncWithServer = async (forceCheck = false) => {
     let remoteAvailable = false;
     try {
-      let res = await fetch(`/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+      const knownVps = getActiveVpsBaseUrl();
+      let res: Response | null = null;
+
+      if (knownVps && !forceCheck) {
+        res = await fetch(`${knownVps}/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+      }
+
+      if (!res || !res.ok) {
+        res = await fetch(`/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+      }
+
       const apiContentType = res?.headers.get('content-type') || '';
       const syncHeader = res?.headers.get('x-levlox-sync');
       const providerHeader = res?.headers.get('x-levlox-storage');
@@ -195,7 +207,7 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
       }
       if (res && res.ok && apiContentType.includes('application/json') && syncHeader !== 'unconfigured') {
         remoteAvailable = true;
-        setStorageProvider(providerHeader || 'local-dev');
+        setStorageProvider(providerHeader || (knownVps ? 'vps' : 'local-dev'));
       } else {
         setStorageProvider(providerHeader || 'unconfigured');
         if (!res || !res.ok || !apiContentType.includes('application/json')) {
@@ -278,15 +290,26 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
   };
 
   useEffect(() => {
-    // Initial fetch from server
+    // Initial fetch on page load
+    lastSyncAtRef.current = Date.now();
     syncWithServer();
 
-    // Re-sync when user returns to tab (on laptop or mobile)
-    const handleFocus = () => syncWithServer();
+    // Re-sync when user returns to tab after >45s (hits VPS directly once URL is known — 0 Vercel quota)
+    const handleFocus = () => {
+      if (Date.now() - lastSyncAtRef.current > 45_000) {
+        lastSyncAtRef.current = Date.now();
+        syncWithServer();
+      }
+    };
     window.addEventListener('focus', handleFocus);
 
-    // Periodic sync poll every 8 seconds so other devices see updates live
-    const interval = setInterval(syncWithServer, 8000);
+    // Light 60s background refresh ONLY when direct VPS backend is connected (avoids Vercel 402 quota)
+    const interval = setInterval(() => {
+      if (getActiveVpsBaseUrl()) {
+        lastSyncAtRef.current = Date.now();
+        syncWithServer();
+      }
+    }, 60_000);
 
     return () => {
       window.removeEventListener('focus', handleFocus);
@@ -327,9 +350,11 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
         console.error('Failed to save to localStorage:', err);
       }
 
-      // Automatically sync to server API so ALL devices (laptops and mobile) receive the update immediately
+      // Automatically sync to VPS directly when active (else /api/content) so ALL devices see updates immediately
       setSyncStatus('saving');
-      fetch('/api/content', {
+      const vpsBase = getActiveVpsBaseUrl();
+      const postUrl = vpsBase ? `${vpsBase}/api/content` : '/api/content';
+      fetch(postUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [key]: updated }),
@@ -369,7 +394,8 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
       [key]: defaultData,
     }));
 
-    fetch('/api/content', {
+    const vpsBase = getActiveVpsBaseUrl();
+    fetch(vpsBase ? `${vpsBase}/api/content` : '/api/content', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ [key]: defaultData }),
@@ -412,7 +438,8 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const pushAllToServer = async (): Promise<boolean> => {
     setSyncStatus('saving');
     try {
-      const res = await fetch('/api/content', {
+      const vpsBase = getActiveVpsBaseUrl();
+      const res = await fetch(vpsBase ? `${vpsBase}/api/content` : '/api/content', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(contentStore),

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Play, ArrowDown, X as CloseIcon } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAdminContent } from '../context/AdminContentContext';
@@ -234,38 +235,40 @@ export const Hero: React.FC<HeroProps> = () => {
       </div>
 
       {/* Dedicated Full-Screen Overlay ONLY for Hero Video on Mobile View */}
-      {isPlaying && isMobile && parsedVideo.embedUrl && (
-        <div className="fixed inset-0 z-[9999] w-full h-[100dvh] bg-black flex flex-col justify-center items-center overflow-hidden select-none animate-fade-in">
-          <button
-            type="button"
-            onClick={handleStop}
-            className="absolute top-4 right-4 z-50 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/80 hover:bg-black text-white text-xs font-bold backdrop-blur-md border border-white/25 shadow-2xl active:scale-95 transition-all cursor-pointer"
-            aria-label="Close fullscreen video"
-          >
-            <CloseIcon className="w-4 h-4" />
-            <span>Close</span>
-          </button>
+      {isPlaying && isMobile && parsedVideo.embedUrl && typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[9999] w-full h-[100dvh] bg-black flex flex-col justify-center items-center overflow-hidden select-none animate-fade-in">
+            <button
+              type="button"
+              onClick={handleStop}
+              className="absolute top-4 right-4 z-50 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/80 hover:bg-black text-white text-xs font-bold backdrop-blur-md border border-white/25 shadow-2xl active:scale-95 transition-all cursor-pointer"
+              aria-label="Close fullscreen video"
+            >
+              <CloseIcon className="w-4 h-4" />
+              <span>Close</span>
+            </button>
 
-          <div className="w-full h-full relative bg-black flex items-center justify-center">
-            {isEmbed ? (
-              <iframe
-                src={parsedVideo.embedUrl}
-                title="Levlox Engineering Masterclass"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                className="w-full h-full border-0 absolute inset-0"
-              />
-            ) : (
-              <CleanVideoPlayer
-                src={parsedVideo.embedUrl}
-                accentColor={currentMember.colors.dominant}
-                autoPlay
-                allowFullscreenButton={false}
-                onEnded={() => setPlayingSessionKey(null)}
-              />
-            )}
-          </div>
-        </div>
-      )}
+            <div className="w-full h-full relative bg-black flex items-center justify-center">
+              {isEmbed ? (
+                <iframe
+                  src={parsedVideo.embedUrl}
+                  title="Levlox Engineering Masterclass"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                  className="w-full h-full border-0 absolute inset-0"
+                />
+              ) : (
+                <CleanVideoPlayer
+                  src={parsedVideo.embedUrl}
+                  accentColor={currentMember.colors.dominant}
+                  autoPlay
+                  allowFullscreenButton={false}
+                  onEnded={() => setPlayingSessionKey(null)}
+                />
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </section>
   );
 };
