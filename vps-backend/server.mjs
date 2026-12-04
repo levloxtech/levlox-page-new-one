@@ -10,10 +10,25 @@ const DATA_DIR = path.join(__dirname, 'data');
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
 const CONTENT_FILE = path.join(DATA_DIR, 'liveContent.json');
 const TUNNEL_FILE = path.join(DATA_DIR, 'tunnel-url.txt');
-const MAX_UPLOAD_BYTES = 500 * 1024 * 1024; // 500 MB per file
+const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB per video file
+const uploadSessions = new Map();
 
 await fsp.mkdir(DATA_DIR, { recursive: true });
 await fsp.mkdir(UPLOADS_DIR, { recursive: true });
+
+// Remove stale incomplete chunk files older than 6 hours on startup
+try {
+  const existingFiles = await fsp.readdir(UPLOADS_DIR);
+  const cutoff = Date.now() - 6 * 60 * 60 * 1000;
+  for (const f of existingFiles) {
+    if (f.startsWith('.part_')) {
+      const st = await fsp.stat(path.join(UPLOADS_DIR, f)).catch(() => null);
+      if (st && st.mtimeMs < cutoff) {
+        await fsp.unlink(path.join(UPLOADS_DIR, f)).catch(() => {});
+      }
+    }
+  }
+} catch {}
 
 const MIME_TYPES = {
   '.mp4': 'video/mp4',
@@ -290,6 +305,94 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // 3a. Chunked Upload Support (Bypasses Cloudflare 100 MB single-POST limit for huge VSL videos)
+  if (pathname === '/api/upload/init' && req.method === 'POST') {
+    const headerFile = req.headers['x-filename'] ? decodeURIComponent(String(req.headers['x-filename'])) : '';
+    const rawName = parsedUrl.searchParams.get('filename') || headerFile || `video_${Date.now()}.mp4`;
+    const totalSize = parseInt(parsedUrl.searchParams.get('size') || '0', 10);
+    if (totalSize > MAX_UPLOAD_BYTES) {
+      sendJson(res, 413, { success: false, error: 'File exceeds 2 GB server limit.' });
+      return;
+    }
+    const safeName = sanitizeFilename(rawName);
+    const uploadId = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const partPath = path.join(UPLOADS_DIR, `.part_${uploadId}`);
+    try {
+      await fsp.writeFile(partPath, Buffer.alloc(0));
+      uploadSessions.set(uploadId, { safeName, partPath, totalSize, createdAt: Date.now() });
+      sendJson(res, 200, { success: true, uploadId, safeFilename: safeName });
+    } catch (err) {
+      sendJson(res, 500, { success: false, error: err?.message || 'Failed to initialize upload' });
+    }
+    return;
+  }
+
+  if (pathname === '/api/upload/chunk' && req.method === 'POST') {
+    const uploadId = parsedUrl.searchParams.get('uploadId') || '';
+    const offset = parseInt(parsedUrl.searchParams.get('offset') || '0', 10);
+    const session = uploadSessions.get(uploadId);
+    if (!session || Number.isNaN(offset) || offset < 0) {
+      sendJson(res, 404, { success: false, error: 'Invalid or expired upload session' });
+      return;
+    }
+
+    try {
+      const chunks = [];
+      let chunkBytes = 0;
+      for await (const chunk of req) {
+        chunkBytes += chunk.length;
+        if (chunkBytes > 32 * 1024 * 1024) {
+          sendJson(res, 413, { success: false, error: 'Chunk too large' });
+          return;
+        }
+        chunks.push(chunk);
+      }
+      const buffer = Buffer.concat(chunks);
+      const fh = await fsp.open(session.partPath, 'r+');
+      try {
+        await fh.write(buffer, 0, buffer.length, offset);
+      } finally {
+        await fh.close();
+      }
+      sendJson(res, 200, { success: true, received: buffer.length, offset });
+    } catch (err) {
+      sendJson(res, 500, { success: false, error: err?.message || 'Failed to write upload chunk' });
+    }
+    return;
+  }
+
+  if (pathname === '/api/upload/complete' && req.method === 'POST') {
+    const uploadId = parsedUrl.searchParams.get('uploadId') || '';
+    const session = uploadSessions.get(uploadId);
+    if (!session) {
+      sendJson(res, 404, { success: false, error: 'Invalid or expired upload session' });
+      return;
+    }
+
+    try {
+      const finalPath = path.join(UPLOADS_DIR, session.safeName);
+      await fsp.rename(session.partPath, finalPath);
+      const stat = await fsp.stat(finalPath);
+      uploadSessions.delete(uploadId);
+
+      const canonicalUrl = `/vps-uploads/${session.safeName}`;
+      const directUrl = tunnelUrl ? `${tunnelUrl}/uploads/${session.safeName}` : canonicalUrl;
+      sendJson(res, 200, {
+        success: true,
+        url: canonicalUrl,
+        directUrl,
+        filename: session.safeName,
+        size: stat.size,
+        storage: 'vps',
+      });
+    } catch (err) {
+      uploadSessions.delete(uploadId);
+      await fsp.unlink(session.partPath).catch(() => {});
+      sendJson(res, 500, { success: false, error: err?.message || 'Failed to finalize upload' });
+    }
+    return;
+  }
+
   // 3b. Delete unused uploaded media file from VPS disk
   if (pathname === '/api/upload' && req.method === 'DELETE') {
     const rawTarget =
@@ -315,7 +418,7 @@ const server = http.createServer(async (req, res) => {
   // 3c. List currently stored files on VPS disk
   if (pathname === '/api/uploads' && req.method === 'GET') {
     try {
-      const names = await fsp.readdir(UPLOADS_DIR);
+      const names = (await fsp.readdir(UPLOADS_DIR)).filter((n) => !n.startsWith('.part_'));
       sendJson(res, 200, { ok: true, files: names });
     } catch (err) {
       sendJson(res, 500, { ok: false, error: err?.message || 'Failed to list uploads' });
@@ -396,6 +499,11 @@ const server = http.createServer(async (req, res) => {
 
   sendJson(res, 404, { error: 'Not found' });
 });
+
+// Allow long-running streaming & chunked uploads without premature Node timeout resets
+server.requestTimeout = 30 * 60 * 1000;
+server.headersTimeout = 60 * 1000;
+server.keepAliveTimeout = 65 * 1000;
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`[levlox-academy-api] Listening on http://127.0.0.1:${PORT}`);

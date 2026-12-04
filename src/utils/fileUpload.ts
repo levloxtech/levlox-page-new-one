@@ -14,15 +14,134 @@ export interface UploadResult {
   error?: string;
 }
 
+const CHUNK_THRESHOLD_BYTES = 10 * 1024 * 1024; // Files > 10 MB upload in 8 MB chunks (bypasses Cloudflare 100 MB limit)
+const CHUNK_SIZE_BYTES = 8 * 1024 * 1024;
+
+function uploadSingleChunkXhr(
+  url: string,
+  blob: Blob,
+  onChunkProgress: (loadedBytes: number) => void
+): Promise<{ ok: boolean; status: number; error?: string }> {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+
+    if (xhr.upload) {
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) {
+          onChunkProgress(e.loaded);
+        }
+      };
+    }
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve({ ok: true, status: xhr.status });
+      } else {
+        let msg = '';
+        try {
+          msg = JSON.parse(xhr.responseText)?.error || '';
+        } catch {}
+        resolve({ ok: false, status: xhr.status, error: msg || `Chunk failed (${xhr.status})` });
+      }
+    };
+
+    xhr.onerror = () => {
+      resolve({ ok: false, status: 0, error: 'Network interruption while uploading chunk' });
+    };
+
+    xhr.send(blob);
+  });
+}
+
+async function uploadChunkedToVps(
+  vpsBase: string,
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<UploadResult> {
+  try {
+    const initRes = await fetch(
+      `${vpsBase}/api/upload/init?filename=${encodeURIComponent(file.name)}&size=${file.size}`,
+      { method: 'POST' }
+    );
+    const initData = await initRes.json().catch(() => null);
+    if (!initRes.ok || !initData?.uploadId) {
+      return {
+        success: false,
+        error: initData?.error || 'Could not start chunked video upload on VPS.',
+      };
+    }
+
+    const { uploadId } = initData;
+    const totalChunks = Math.ceil(file.size / CHUNK_SIZE_BYTES);
+
+    for (let i = 0; i < totalChunks; i++) {
+      const start = i * CHUNK_SIZE_BYTES;
+      const end = Math.min(file.size, start + CHUNK_SIZE_BYTES);
+      const slice = file.slice(start, end);
+
+      let chunkResult: { ok: boolean; status: number; error?: string } = { ok: false, status: 0 };
+      for (let attempt = 0; attempt < 3; attempt++) {
+        chunkResult = await uploadSingleChunkXhr(
+          `${vpsBase}/api/upload/chunk?uploadId=${encodeURIComponent(uploadId)}&offset=${start}&index=${i}`,
+          slice,
+          (loaded) => {
+            if (onProgress) {
+              const overall = Math.min(99, Math.round(((start + loaded) / file.size) * 100));
+              onProgress(overall);
+            }
+          }
+        );
+        if (chunkResult.ok) break;
+        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      }
+
+      if (!chunkResult.ok) {
+        return {
+          success: false,
+          error: chunkResult.error || `Chunk ${i + 1}/${totalChunks} failed to upload.`,
+        };
+      }
+    }
+
+    const completeRes = await fetch(
+      `${vpsBase}/api/upload/complete?uploadId=${encodeURIComponent(uploadId)}`,
+      { method: 'POST' }
+    );
+    const completeData = await completeRes.json().catch(() => null);
+    if (!completeRes.ok || !completeData?.success) {
+      return {
+        success: false,
+        error: completeData?.error || 'Failed to finalize uploaded video on server.',
+      };
+    }
+
+    if (onProgress) onProgress(100);
+    return completeData;
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || 'Network error during large video upload.',
+    };
+  }
+}
+
 /**
  * Uploads a file (video, image, thumbnail, etc.) directly to the live VPS backend when available
- * (supporting up to 500 MB), or falls back to /api/upload.
+ * (using automatic 8 MB chunked uploads for files > 10 MB to bypass Cloudflare's 100 MB request cap),
+ * or falls back to /api/upload.
  */
 export async function uploadMediaFile(
   file: File,
   onProgress?: (percent: number) => void
 ): Promise<UploadResult> {
   const vpsBase = getActiveVpsBaseUrl();
+
+  if (vpsBase && file.size > CHUNK_THRESHOLD_BYTES) {
+    return uploadChunkedToVps(vpsBase, file, onProgress);
+  }
+
   const endpoint = vpsBase
     ? `${vpsBase}/api/upload?filename=${encodeURIComponent(file.name)}`
     : `/api/upload?filename=${encodeURIComponent(file.name)}`;
