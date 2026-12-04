@@ -10,7 +10,7 @@ const DATA_DIR = path.join(__dirname, 'data');
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
 const CONTENT_FILE = path.join(DATA_DIR, 'liveContent.json');
 const TUNNEL_FILE = path.join(DATA_DIR, 'tunnel-url.txt');
-const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB per video file
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB per video file (guarded by live free disk space)
 const uploadSessions = new Map();
 
 await fsp.mkdir(DATA_DIR, { recursive: true });
@@ -311,9 +311,22 @@ const server = http.createServer(async (req, res) => {
     const rawName = parsedUrl.searchParams.get('filename') || headerFile || `video_${Date.now()}.mp4`;
     const totalSize = parseInt(parsedUrl.searchParams.get('size') || '0', 10);
     if (totalSize > MAX_UPLOAD_BYTES) {
-      sendJson(res, 413, { success: false, error: 'File exceeds 2 GB server limit.' });
+      sendJson(res, 413, { success: false, error: 'File exceeds 10 GB server limit.' });
       return;
     }
+    try {
+      const diskStats = await fsp.statfs(UPLOADS_DIR);
+      const freeBytes = Number(diskStats.bavail) * Number(diskStats.bsize);
+      const minHeadroom = 512 * 1024 * 1024; // Keep at least 512 MB free for OS & Portal
+      if (totalSize > 0 && freeBytes > 0 && totalSize + minHeadroom > freeBytes) {
+        const freeGb = (freeBytes / (1024 ** 3)).toFixed(1);
+        sendJson(res, 507, {
+          success: false,
+          error: `Not enough free disk space on VPS (${freeGb} GB available). Delete older unused videos or compress this video before uploading.`,
+        });
+        return;
+      }
+    } catch {}
     const safeName = sanitizeFilename(rawName);
     const uploadId = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
     const partPath = path.join(UPLOADS_DIR, `.part_${uploadId}`);
