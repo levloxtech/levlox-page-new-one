@@ -138,6 +138,8 @@ export const Testimonials: React.FC = () => {
                       <img
                         src={itemThumbnail}
                         alt={item.name}
+                        loading="lazy"
+                        decoding="async"
                         className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
                         onError={(e) => {
                           const imgEl = e.currentTarget;

@@ -649,6 +649,8 @@ export const CompanyHomePage: React.FC = () => {
                   <img
                     src="/levlox-team.png"
                     alt="LevLox AI Engineering Team — 45-Day Live Cohort Mentors"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent pointer-events-none"></div>
@@ -739,6 +741,8 @@ export const CompanyHomePage: React.FC = () => {
                   <img
                     src="/portal.png"
                     alt="Student Learning Portal: Python, ML, SQL"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent pointer-events-none"></div>
@@ -1229,6 +1233,8 @@ export const CompanyHomePage: React.FC = () => {
                   <img
                     src="/asm.PNG"
                     alt="Asmi - Lead Agentic AI Engineer"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover object-[center_20%] group-hover/img:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 ring-1 ring-inset ring-black/5 rounded-[22px] pointer-events-none"></div>
@@ -1290,6 +1296,8 @@ export const CompanyHomePage: React.FC = () => {
                   <img
                     src="/hari.png"
                     alt="Hari - Senior Agentic AI Engineer"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover object-top group-hover/img:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 ring-1 ring-inset ring-black/5 rounded-[22px] pointer-events-none"></div>
@@ -1351,6 +1359,8 @@ export const CompanyHomePage: React.FC = () => {
                   <img
                     src="/kalam.JPG"
                     alt="Abdul Kalam - Intel Unnati Certified Trainer & Principal Architect"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover object-[center_15%] group-hover/img:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 ring-1 ring-inset ring-black/5 rounded-[22px] pointer-events-none"></div>
@@ -1413,6 +1423,8 @@ export const CompanyHomePage: React.FC = () => {
                   <img
                     src="/sathik.png"
                     alt="Sathik - Senior Agentic AI Engineer & Cloud Architect"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover object-[center_20%] group-hover/img:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 ring-1 ring-inset ring-black/5 rounded-[22px] pointer-events-none"></div>

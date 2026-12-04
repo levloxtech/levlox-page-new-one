@@ -236,6 +236,8 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
                   <img
                     src={selectedProject.image}
                     alt={selectedProject.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent pointer-events-none" />
@@ -331,6 +333,8 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
                   <img
                     src={img.image}
                     alt={img.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-102"
                   />
                   {/* Top-Right subtle expand pill */}
@@ -383,6 +387,8 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
                   <img
                     src={img.image}
                     alt={img.title}
+                    loading="lazy"
+                    decoding="async"
                     className={`w-full h-full transition-transform duration-500 ease-out group-hover:scale-102 ${
                       img.fit === 'contain' ? 'object-contain' : 'object-cover'
                     }`}
@@ -436,6 +442,8 @@ export const IndustrialImplementation: React.FC<IndustrialImplementationProps> =
                   <img
                     src={img.image}
                     alt={img.title}
+                    loading="lazy"
+                    decoding="async"
                     className={`w-full h-full transition-transform duration-500 ease-out group-hover:scale-102 ${
                       img.fit === 'contain' ? 'object-contain' : 'object-cover'
                     }`}

@@ -263,6 +263,8 @@ export const NextWorkshopRegistration: React.FC = () => {
                     <img
                       src="/levlox-logo.png"
                       alt="Levlox"
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-contain"
                     />
                   </div>

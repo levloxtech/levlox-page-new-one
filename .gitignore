@@ -1,10 +1,20 @@
 # Environment & VPS runtime data
 .env
 .env.*
+.env.local
+.env.production
+*.pem
+*.key
 vps-backend/.env
 vps-backend/data/
 vps-backend/uploads/
 vps-backend/dist/
+
+# Build & Framework artifacts
+.next/
+dist/
+dist-ssr/
+build/
 
 # Logs
 logs
@@ -16,8 +26,6 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
-dist
-dist-ssr
 *.local
 
 # Editor directories and files

@@ -1,0 +1,21 @@
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/projects/*
+  Cache-Control: public, max-age=2592000
+
+/gallery/*
+  Cache-Control: public, max-age=2592000
+
+/index.html
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/liveContent.json
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/vps-config.json
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

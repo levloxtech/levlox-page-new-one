@@ -135,6 +135,8 @@ export const StudentProjectsPage: React.FC = () => {
                     <img
                       src={project.studentAvatar}
                       alt={project.studentName}
+                      loading="lazy"
+                      decoding="async"
                       className="w-11 h-11 rounded-full object-cover border border-theme-border shadow-xs"
                     />
                     <div>
