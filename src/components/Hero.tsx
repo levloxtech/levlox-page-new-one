@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Play, ArrowDown, X as CloseIcon } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAdminContent } from '../context/AdminContentContext';
 import { parseVideoUrl, parseImageUrl } from '../utils/videoUtils';
 import { AdaptiveThumbnail } from './AdaptiveThumbnail';
+import { CleanVideoPlayer } from './CleanVideoPlayer';
 
 interface HeroProps {
   onWatchWorkshopClick?: () => void;
@@ -15,29 +16,32 @@ export const Hero: React.FC<HeroProps> = () => {
   const { getContent } = useAdminContent();
   const currentContent = getContent(currentMember.id);
   const parsedVideo = parseVideoUrl(currentContent.heroVideoUrl);
-  const thumbnailUrl = parseImageUrl(currentContent.heroThumbnailUrl) || parsedVideo.thumbnailUrl || '/rise-above-the-crowd.png';
+  const thumbnailUrl =
+    parseImageUrl(currentContent.heroThumbnailUrl) || parsedVideo.thumbnailUrl || '/rise-above-the-crowd.png';
 
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [isMobile, setIsMobile] = useState<boolean>(false);
+  const activeSessionKey = `${currentMember.id}:${parsedVideo.embedUrl}`;
+  const [playingSessionKey, setPlayingSessionKey] = useState<string | null>(null);
+  const isPlaying = Boolean(parsedVideo.embedUrl) && playingSessionKey === activeSessionKey;
+
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
   const [isPortraitOrSquare, setIsPortraitOrSquare] = useState<boolean>(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
 
   const isEmbed = parsedVideo.type === 'gdrive' || parsedVideo.type === 'youtube';
 
-  // Mobile detection
+  // Responsive check (only mobile plays Hero video in full screen; desktop stays normal inline)
   useEffect(() => {
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 768);
     };
-    checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // Body scroll lock during full-screen modal (for embed fallback)
+  // Lock body scroll during full-screen Hero playback on mobile
   useEffect(() => {
-    if (isPlaying && isMobile && isEmbed) {
+    if (isPlaying && isMobile) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -45,13 +49,13 @@ export const Hero: React.FC<HeroProps> = () => {
     return () => {
       document.body.style.overflow = '';
     };
-  }, [isPlaying, isMobile, isEmbed]);
+  }, [isPlaying, isMobile]);
 
-  // Handle escape key
+  // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsPlaying(false);
+        setPlayingSessionKey(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -61,29 +65,12 @@ export const Hero: React.FC<HeroProps> = () => {
   const handlePlay = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     if (!parsedVideo.embedUrl) return;
+    setPlayingSessionKey(activeSessionKey);
+  };
 
-    setIsPlaying(true);
-
-    // Direct MP4 video handling (Exact matching to levloxstudent.com/academy)
-    if (!isEmbed && videoRef.current) {
-      const p = videoRef.current.play();
-      if (p !== undefined) p.catch(() => {});
-
-      // On mobile or tablet, trigger native browser full screen immediately in 1 click
-      if (isMobile) {
-        if (videoRef.current.requestFullscreen) {
-          videoRef.current.requestFullscreen().catch(() => {});
-        } else if ((videoRef.current as any).webkitEnterFullscreen) {
-          try {
-            (videoRef.current as any).webkitEnterFullscreen();
-          } catch {}
-        } else if ((videoRef.current as any).webkitRequestFullscreen) {
-          try {
-            (videoRef.current as any).webkitRequestFullscreen();
-          } catch {}
-        }
-      }
-    }
+  const handleStop = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setPlayingSessionKey(null);
   };
 
   const scrollToCurriculum = () => {
@@ -139,7 +126,7 @@ export const Hero: React.FC<HeroProps> = () => {
           after work.
         </p>
 
-        {/* VSL Video Container — Modeled identically on levloxstudent.com/academy */}
+        {/* VSL Video Container */}
         <div className="relative max-w-[820px] mx-auto group">
           {/* Subtle Ambient Backlight Glow */}
           <div
@@ -149,43 +136,45 @@ export const Hero: React.FC<HeroProps> = () => {
             }}
           />
 
-          {/* Video Player Card (16:9 System View Card matching Image 1) */}
-          <div
-            ref={containerRef}
-            className="relative rounded-[22px] bg-[#0B0F19] shadow-[0_24px_60px_-12px_rgba(15,23,42,0.25),0_0_0_1px_rgba(226,232,240,0.15)] overflow-hidden border border-theme-border/60"
-          >
+          {/* Video Player Card (Desktop plays inline here; Mobile opens full-screen player) */}
+          <div className="relative rounded-[22px] bg-[#0B0F19] shadow-[0_24px_60px_-12px_rgba(15,23,42,0.25),0_0_0_1px_rgba(226,232,240,0.15)] overflow-hidden border border-theme-border/60">
             <div
               className={`relative w-full ${
                 isPortraitOrSquare && !isPlaying ? 'aspect-[4/3] sm:aspect-video' : 'aspect-video'
               } bg-[#090D16] flex items-center justify-center overflow-hidden`}
             >
-              {/* Direct MP4 Video Player with Native Mobile Fullscreen */}
-              {parsedVideo.embedUrl && !isEmbed && (
-                <video
-                  ref={videoRef}
-                  src={parsedVideo.embedUrl}
-                  controls
-                  playsInline
-                  onEnded={() => setIsPlaying(false)}
-                  className={`absolute top-0 left-0 w-full h-full object-contain bg-black ${
-                    isPlaying ? 'opacity-100 z-10 pointer-events-auto' : 'opacity-0 z-0 pointer-events-none'
-                  }`}
-                />
+              {/* Desktop Normal Inline Player */}
+              {isPlaying && !isMobile && parsedVideo.embedUrl && (
+                <div className="relative w-full h-full z-10">
+                  <button
+                    type="button"
+                    onClick={handleStop}
+                    aria-label="Close video"
+                    className="absolute top-3 right-3 z-30 w-8 h-8 rounded-full bg-black/70 hover:bg-black/90 text-white border border-white/25 backdrop-blur-md flex items-center justify-center shadow-lg transition-transform hover:scale-105 cursor-pointer"
+                  >
+                    <CloseIcon className="w-4 h-4" />
+                  </button>
+
+                  {isEmbed ? (
+                    <iframe
+                      src={parsedVideo.embedUrl}
+                      title="Levlox Engineering Masterclass"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                      className="absolute top-0 left-0 w-full h-full border-0"
+                    />
+                  ) : (
+                    <CleanVideoPlayer
+                      src={parsedVideo.embedUrl}
+                      accentColor={currentMember.colors.dominant}
+                      autoPlay
+                      onEnded={() => setPlayingSessionKey(null)}
+                    />
+                  )}
+                </div>
               )}
 
-              {/* Embed Iframe (Google Drive / YouTube) on Desktop */}
-              {isPlaying && isEmbed && !isMobile && parsedVideo.embedUrl && (
-                <iframe
-                  src={parsedVideo.embedUrl}
-                  title="Levlox Engineering Masterclass"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                  allowFullScreen
-                  className="absolute top-0 left-0 w-full h-full border-0 z-10"
-                />
-              )}
-
-              {/* Preview Thumbnail & Frosted Play Button (Adaptive for Landscape, Portrait & Square) */}
-              {!isPlaying && (
+              {/* Preview Thumbnail & Frosted Play Button */}
+              {(!isPlaying || isMobile) && (
                 <div
                   onClick={() => handlePlay()}
                   className="absolute inset-0 cursor-pointer flex items-center justify-center z-20 group"
@@ -226,7 +215,7 @@ export const Hero: React.FC<HeroProps> = () => {
             </div>
           </div>
 
-          {/* "Explore the Program ↓" Pill Action Button (Exact match to Image 1) */}
+          {/* "Explore the Program ↓" Pill Action Button */}
           <div className="flex justify-center mt-6 mb-2">
             <button
               type="button"
@@ -244,14 +233,12 @@ export const Hero: React.FC<HeroProps> = () => {
         </div>
       </div>
 
-      {/* Fallback Full-Screen Overlay for Google Drive iframes on mobile */}
-      {isPlaying && isMobile && isEmbed && (
+      {/* Dedicated Full-Screen Overlay ONLY for Hero Video on Mobile View */}
+      {isPlaying && isMobile && parsedVideo.embedUrl && (
         <div className="fixed inset-0 z-[9999] w-full h-[100dvh] bg-black flex flex-col justify-center items-center overflow-hidden select-none animate-fade-in">
           <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsPlaying(false);
-            }}
+            type="button"
+            onClick={handleStop}
             className="absolute top-4 right-4 z-50 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/80 hover:bg-black text-white text-xs font-bold backdrop-blur-md border border-white/25 shadow-2xl active:scale-95 transition-all cursor-pointer"
             aria-label="Close fullscreen video"
           >
@@ -260,13 +247,20 @@ export const Hero: React.FC<HeroProps> = () => {
           </button>
 
           <div className="w-full h-full relative bg-black flex items-center justify-center">
-            {parsedVideo.embedUrl && (
+            {isEmbed ? (
               <iframe
                 src={parsedVideo.embedUrl}
                 title="Levlox Engineering Masterclass"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                allowFullScreen
                 className="w-full h-full border-0 absolute inset-0"
+              />
+            ) : (
+              <CleanVideoPlayer
+                src={parsedVideo.embedUrl}
+                accentColor={currentMember.colors.dominant}
+                autoPlay
+                allowFullscreenButton={false}
+                onEnded={() => setPlayingSessionKey(null)}
               />
             )}
           </div>

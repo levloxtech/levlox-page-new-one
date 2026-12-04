@@ -26,6 +26,7 @@ import { MEMBERS_DATA } from '../../data/membersData';
 import { parseVideoUrl, parseImageUrl } from '../../utils/videoUtils';
 import { MediaInputControl } from './MediaInputControl';
 import { AdaptiveThumbnail } from '../AdaptiveThumbnail';
+import { CleanVideoPlayer } from '../CleanVideoPlayer';
 import type { TestimonialItem } from '../../data/testimonialsData';
 
 export const AdminModal: React.FC = () => {
@@ -106,6 +107,15 @@ export const AdminModal: React.FC = () => {
   // Edit states for current trainer
   const currentData = getContent(selectedTrainerId);
   const [formData, setFormData] = useState<TrainerContent>(currentData);
+
+  // Ensure opening Admin Hub or switching trainers loads the freshest server state
+  const prevOpenRef = useRef(isAdminModalOpen);
+  useEffect(() => {
+    if (isAdminModalOpen && !prevOpenRef.current) {
+      setFormData(getContent(selectedTrainerId));
+    }
+    prevOpenRef.current = isAdminModalOpen;
+  }, [isAdminModalOpen, selectedTrainerId, getContent]);
 
   // When switching selected trainer, sync local form data
   const handleTrainerChange = (id: string) => {
@@ -709,7 +719,6 @@ export const AdminModal: React.FC = () => {
                                 src={parsed.embedUrl}
                                 className="w-full h-full border-0"
                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-                                allowFullScreen
                                 title="Hero Video Preview"
                               />
                               {/* Transparent Shield over Google Drive popout button */}
@@ -725,10 +734,9 @@ export const AdminModal: React.FC = () => {
                           );
                         } else if (parsed.type === 'direct' && parsed.embedUrl) {
                           return (
-                            <video
+                            <CleanVideoPlayer
                               src={parsed.embedUrl}
-                              controls
-                              className="w-full h-full object-cover"
+                              autoPlay={false}
                             />
                           );
                         }
@@ -1104,17 +1112,15 @@ export const AdminModal: React.FC = () => {
                                 src={parsed.embedUrl}
                                 className="w-full h-full border-0"
                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-                                allowFullScreen
                                 title="Previous Workshop Preview"
                               />
                             </div>
                           );
                         } else if (parsed.type === 'direct' && parsed.embedUrl) {
                           return (
-                            <video
+                            <CleanVideoPlayer
                               src={parsed.embedUrl}
-                              controls
-                              className="w-full h-full object-cover"
+                              autoPlay={false}
                             />
                           );
                         }
@@ -1421,7 +1427,6 @@ export const AdminModal: React.FC = () => {
                           src={parsed.embedUrl}
                           className="w-full h-full border-0 absolute inset-0"
                           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-                          allowFullScreen
                           title="Testimonial Video Preview"
                         />
                       </div>
@@ -1433,10 +1438,9 @@ export const AdminModal: React.FC = () => {
                   ) {
                     return (
                       <div className="mt-3 aspect-video w-full rounded-xl overflow-hidden bg-black border border-purple-200 shadow-md">
-                        <video
+                        <CleanVideoPlayer
                           src={parsed.embedUrl}
-                          controls
-                          className="w-full h-full object-cover"
+                          autoPlay={false}
                         />
                       </div>
                     );

@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Play, Users, X as CloseIcon } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAdminContent } from '../context/AdminContentContext';
 import { parseVideoUrl, parseImageUrl } from '../utils/videoUtils';
 import { AdaptiveThumbnail } from './AdaptiveThumbnail';
+import { CleanVideoPlayer } from './CleanVideoPlayer';
 
 interface PreviousWorkshopProps {
   onWatchVideo?: () => void;
@@ -17,39 +18,16 @@ export const PreviousWorkshop: React.FC<PreviousWorkshopProps> = () => {
   const parsedVideo = parseVideoUrl(prevWorkshop.videoUrl);
   const isEmbed = parsedVideo.type === 'gdrive' || parsedVideo.type === 'youtube';
 
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [isMobile, setIsMobile] = useState<boolean>(false);
+  const activeSessionKey = `${currentMember.id}:${parsedVideo.embedUrl}`;
+  const [playingSessionKey, setPlayingSessionKey] = useState<string | null>(null);
+  const isPlaying = Boolean(parsedVideo.embedUrl) && playingSessionKey === activeSessionKey;
   const [isPortraitOrSquare, setIsPortraitOrSquare] = useState<boolean>(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  // Responsive check
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
-  // Body scroll lock during full screen on mobile
-  useEffect(() => {
-    if (isPlaying && isMobile && isEmbed) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isPlaying, isMobile, isEmbed]);
 
   // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsPlaying(false);
+        setPlayingSessionKey(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -59,27 +37,12 @@ export const PreviousWorkshop: React.FC<PreviousWorkshopProps> = () => {
   const handlePlay = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     if (!parsedVideo.embedUrl) return;
+    setPlayingSessionKey(activeSessionKey);
+  };
 
-    setIsPlaying(true);
-
-    if (!isEmbed && videoRef.current) {
-      const p = videoRef.current.play();
-      if (p !== undefined) p.catch(() => {});
-
-      if (isMobile) {
-        if (videoRef.current.requestFullscreen) {
-          videoRef.current.requestFullscreen().catch(() => {});
-        } else if ((videoRef.current as any).webkitEnterFullscreen) {
-          try {
-            (videoRef.current as any).webkitEnterFullscreen();
-          } catch {}
-        } else if ((videoRef.current as any).webkitRequestFullscreen) {
-          try {
-            (videoRef.current as any).webkitRequestFullscreen();
-          } catch {}
-        }
-      }
-    }
+  const handleStop = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setPlayingSessionKey(null);
   };
 
   return (
@@ -113,7 +76,7 @@ export const PreviousWorkshop: React.FC<PreviousWorkshopProps> = () => {
           </p>
         </div>
 
-        {/* Video Player Card (16:9 System View Card) */}
+        {/* Inline Video Player Card (Plays right inside the card on both mobile & desktop) */}
         <div className="relative max-w-[820px] mx-auto group">
           {/* Subtle Ambient Backlight Glow */}
           <div
@@ -123,11 +86,7 @@ export const PreviousWorkshop: React.FC<PreviousWorkshopProps> = () => {
             }}
           />
 
-          {/* Video Player Card */}
-          <div
-            ref={containerRef}
-            className="relative rounded-[22px] bg-[#0B0F19] shadow-[0_24px_60px_-12px_rgba(15,23,42,0.25),0_0_0_1px_rgba(226,232,240,0.15)] overflow-hidden border border-theme-border/60"
-          >
+          <div className="relative rounded-[22px] bg-[#0B0F19] shadow-[0_24px_60px_-12px_rgba(15,23,42,0.25),0_0_0_1px_rgba(226,232,240,0.15)] overflow-hidden border border-theme-border/60">
             <div
               className={`relative w-full ${
                 isPortraitOrSquare && parsedVideo.thumbnailUrl && !isPlaying
@@ -135,29 +94,34 @@ export const PreviousWorkshop: React.FC<PreviousWorkshopProps> = () => {
                   : 'aspect-video'
               } bg-[#090D16] flex items-center justify-center overflow-hidden`}
             >
-              {/* Direct MP4/Video Tag */}
-              {parsedVideo.embedUrl && !isEmbed && (
-                <video
-                  ref={videoRef}
-                  src={parsedVideo.embedUrl}
-                  controls
-                  playsInline
-                  onEnded={() => setIsPlaying(false)}
-                  className={`absolute top-0 left-0 w-full h-full object-contain bg-black ${
-                    isPlaying ? 'opacity-100 z-10 pointer-events-auto' : 'opacity-0 z-0 pointer-events-none'
-                  }`}
-                />
-              )}
+              {/* Inline Player (Desktop + Mobile stay right inside the card) */}
+              {isPlaying && parsedVideo.embedUrl && (
+                <div className="relative w-full h-full z-10">
+                  <button
+                    type="button"
+                    onClick={handleStop}
+                    aria-label="Close recorded workshop"
+                    className="absolute top-3 right-3 z-30 w-8 h-8 rounded-full bg-black/75 hover:bg-black text-white border border-white/25 backdrop-blur-md flex items-center justify-center shadow-lg transition-transform hover:scale-105 cursor-pointer"
+                  >
+                    <CloseIcon className="w-4 h-4" />
+                  </button>
 
-              {/* Google Drive / YouTube Iframe on Desktop */}
-              {isPlaying && isEmbed && !isMobile && parsedVideo.embedUrl && (
-                <iframe
-                  src={parsedVideo.embedUrl}
-                  title="Previous Workshop Recording"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                  allowFullScreen
-                  className="absolute top-0 left-0 w-full h-full border-0 z-10"
-                />
+                  {isEmbed ? (
+                    <iframe
+                      src={parsedVideo.embedUrl}
+                      title="Previous Workshop Recording"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                      className="absolute top-0 left-0 w-full h-full border-0"
+                    />
+                  ) : (
+                    <CleanVideoPlayer
+                      src={parsedVideo.embedUrl}
+                      accentColor={currentMember.colors.dominant}
+                      autoPlay
+                      onEnded={() => setPlayingSessionKey(null)}
+                    />
+                  )}
+                </div>
               )}
 
               {/* Preview Thumbnail and Frosted Play Button */}
@@ -239,35 +203,6 @@ export const PreviousWorkshop: React.FC<PreviousWorkshopProps> = () => {
           </div>
         </div>
       </div>
-
-      {/* Fallback Full-Screen Overlay for Google Drive iframes on mobile */}
-      {isPlaying && isMobile && isEmbed && (
-        <div className="fixed inset-0 z-[9999] w-full h-[100dvh] bg-black flex flex-col justify-center items-center overflow-hidden select-none animate-fade-in">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsPlaying(false);
-            }}
-            className="absolute top-4 right-4 z-50 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/80 hover:bg-black text-white text-xs font-bold backdrop-blur-md border border-white/25 shadow-2xl active:scale-95 transition-all cursor-pointer"
-            aria-label="Close fullscreen video"
-          >
-            <CloseIcon className="w-4 h-4" />
-            <span>Close</span>
-          </button>
-
-          <div className="w-full h-full relative bg-black flex items-center justify-center">
-            {parsedVideo.embedUrl && (
-              <iframe
-                src={parsedVideo.embedUrl}
-                title="Previous Workshop Recording"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                allowFullScreen
-                className="w-full h-full border-0 absolute inset-0"
-              />
-            )}
-          </div>
-        </div>
-      )}
     </section>
   );
 };
