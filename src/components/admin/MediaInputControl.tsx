@@ -9,7 +9,7 @@ import {
   FileImage,
   RefreshCw,
 } from 'lucide-react';
-import { uploadMediaFile, formatBytes } from '../../utils/fileUpload';
+import { uploadMediaFile, deleteUploadedMedia, formatBytes } from '../../utils/fileUpload';
 import { parseImageUrl } from '../../utils/videoUtils';
 
 interface MediaInputControlProps {
@@ -53,6 +53,7 @@ export const MediaInputControl: React.FC<MediaInputControlProps> = ({
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const unsavedUploadUrlRef = useRef<string | null>(null);
 
   const acceptTypes =
     type === 'video'
@@ -83,6 +84,10 @@ export const MediaInputControl: React.FC<MediaInputControlProps> = ({
       });
 
       if (res.success && res.url) {
+        if (unsavedUploadUrlRef.current && unsavedUploadUrlRef.current !== res.url) {
+          deleteUploadedMedia(unsavedUploadUrlRef.current);
+        }
+        unsavedUploadUrlRef.current = res.url;
         onChange(res.url);
         setIsUploading(false);
       } else {
@@ -125,6 +130,10 @@ export const MediaInputControl: React.FC<MediaInputControlProps> = ({
   };
 
   const handleClear = () => {
+    if (unsavedUploadUrlRef.current && unsavedUploadUrlRef.current === value) {
+      deleteUploadedMedia(unsavedUploadUrlRef.current);
+      unsavedUploadUrlRef.current = null;
+    }
     onChange('');
     setFileDetails(null);
     setUploadError(null);

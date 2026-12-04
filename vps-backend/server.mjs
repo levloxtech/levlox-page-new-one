@@ -74,6 +74,53 @@ async function writeContentAtomic(data) {
   await fsp.rename(tmpFile, CONTENT_FILE);
 }
 
+function extractUploadFilename(url) {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  const match = trimmed.match(/\/(?:vps-)?uploads\/([^/?#]+)/i);
+  if (!match || !match[1]) return '';
+  return path.basename(decodeURIComponent(match[1]));
+}
+
+function extractReferencedUploadFiles(content) {
+  const files = new Set();
+  if (!content || typeof content !== 'object') return files;
+
+  const addIfUpload = (val) => {
+    const fname = extractUploadFilename(val);
+    if (fname) files.add(fname);
+  };
+
+  for (const trainer of Object.values(content)) {
+    if (!trainer || typeof trainer !== 'object') continue;
+    addIfUpload(trainer.heroVideoUrl);
+    addIfUpload(trainer.heroThumbnailUrl);
+    addIfUpload(trainer.previousWorkshop?.videoUrl);
+    addIfUpload(trainer.previousWorkshop?.thumbnailUrl);
+    if (Array.isArray(trainer.testimonials)) {
+      for (const t of trainer.testimonials) {
+        if (!t || typeof t !== 'object') continue;
+        addIfUpload(t.imageUrl);
+        addIfUpload(t.videoUrl);
+        addIfUpload(t.linkedinUrl);
+      }
+    }
+  }
+  return files;
+}
+
+async function unlinkUploadIfExists(safeFile) {
+  if (!safeFile) return false;
+  const fullPath = path.join(UPLOADS_DIR, path.basename(safeFile));
+  if (!fullPath.startsWith(UPLOADS_DIR)) return false;
+  try {
+    await fsp.unlink(fullPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function sanitizeFilename(rawName) {
   const baseOnly = path.basename(rawName || `media_${Date.now()}.bin`);
   const dotIdx = baseOnly.lastIndexOf('.');
@@ -155,7 +202,19 @@ const server = http.createServer(async (req, res) => {
         const existing = await readContentFile();
         const merged = { ...existing, ...incoming };
         await writeContentAtomic(merged);
-        sendJson(res, 200, { ok: true, storage: 'vps', data: merged }, extra);
+
+        // Clean up uploaded media files on VPS disk that were deleted or replaced
+        const oldFiles = extractReferencedUploadFiles(existing);
+        const newFiles = extractReferencedUploadFiles(merged);
+        const deletedFiles = [];
+        for (const fname of oldFiles) {
+          if (!newFiles.has(fname)) {
+            const removed = await unlinkUploadIfExists(fname);
+            if (removed) deletedFiles.push(fname);
+          }
+        }
+
+        sendJson(res, 200, { ok: true, storage: 'vps', data: merged, deletedFiles }, extra);
       } catch (err) {
         sendJson(res, 500, { ok: false, error: err?.message || 'Failed to save content' }, extra);
       }
@@ -228,6 +287,39 @@ const server = http.createServer(async (req, res) => {
     });
 
     req.pipe(writeStream);
+    return;
+  }
+
+  // 3b. Delete unused uploaded media file from VPS disk
+  if (pathname === '/api/upload' && req.method === 'DELETE') {
+    const rawTarget =
+      parsedUrl.searchParams.get('filename') ||
+      parsedUrl.searchParams.get('url') ||
+      (req.headers['x-filename'] ? decodeURIComponent(String(req.headers['x-filename'])) : '');
+    const targetName = extractUploadFilename(rawTarget) || path.basename(rawTarget || '');
+    if (!targetName) {
+      sendJson(res, 400, { success: false, error: 'Missing filename or url parameter' });
+      return;
+    }
+    const content = await readContentFile();
+    const referenced = extractReferencedUploadFiles(content);
+    if (referenced.has(targetName)) {
+      sendJson(res, 200, { success: true, deleted: false, reason: 'still_referenced' });
+      return;
+    }
+    const removed = await unlinkUploadIfExists(targetName);
+    sendJson(res, 200, { success: true, deleted: removed, filename: targetName });
+    return;
+  }
+
+  // 3c. List currently stored files on VPS disk
+  if (pathname === '/api/uploads' && req.method === 'GET') {
+    try {
+      const names = await fsp.readdir(UPLOADS_DIR);
+      sendJson(res, 200, { ok: true, files: names });
+    } catch (err) {
+      sendJson(res, 500, { ok: false, error: err?.message || 'Failed to list uploads' });
+    }
     return;
   }
 

@@ -11,7 +11,7 @@ function setHeaders(res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-filename');
 }
 
@@ -174,6 +174,24 @@ export default async function handler(req, res) {
 
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
+  }
+
+  if (req.method === 'DELETE') {
+    const vpsUrl = await resolveVpsUrl();
+    if (!vpsUrl) {
+      return res.status(200).json({ success: true, deleted: false });
+    }
+    try {
+      const reqUrl = new URL(req.url || '/api/upload', 'http://localhost');
+      const vpsRes = await fetch(`${vpsUrl}/api/upload${reqUrl.search}`, {
+        method: 'DELETE',
+        signal: AbortSignal.timeout(5000),
+      });
+      const data = await vpsRes.json().catch(() => ({ success: false }));
+      return res.status(vpsRes.status).json(data);
+    } catch (err) {
+      return res.status(500).json({ success: false, error: err?.message || 'Delete failed' });
+    }
   }
 
   if (req.method !== 'POST') {

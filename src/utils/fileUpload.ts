@@ -95,6 +95,25 @@ export async function uploadMediaFile(
 }
 
 /**
+ * Deletes an unreferenced uploaded file from the VPS backend when cleared before saving.
+ */
+export async function deleteUploadedMedia(url: string): Promise<boolean> {
+  if (!url || (!url.startsWith('/vps-uploads/') && !url.includes('.trycloudflare.com/uploads/'))) {
+    return false;
+  }
+  const vpsBase = getActiveVpsBaseUrl();
+  const endpoint = vpsBase
+    ? `${vpsBase}/api/upload?url=${encodeURIComponent(url)}`
+    : `/api/upload?url=${encodeURIComponent(url)}`;
+  try {
+    const res = await fetch(endpoint, { method: 'DELETE' });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Formats bytes to readable human strings (e.g. 14.2 MB)
  */
 export function formatBytes(bytes: number, decimals = 1): string {
