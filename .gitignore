@@ -1,3 +1,10 @@
+# Environment & VPS runtime data
+.env
+.env.*
+vps-backend/.env
+vps-backend/data/
+vps-backend/uploads/
+
 # Logs
 logs
 *.log

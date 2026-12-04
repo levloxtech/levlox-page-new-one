@@ -36,6 +36,8 @@ export const MediaInputControl: React.FC<MediaInputControlProps> = ({
   const isHostedUpload = Boolean(
     value &&
       (value.startsWith('/uploads/') ||
+        value.startsWith('/vps-uploads/') ||
+        value.includes('.trycloudflare.com/uploads/') ||
         value.includes('.blob.vercel-storage.com/') ||
         value.includes('supabase.co/storage/') ||
         (value.includes('raw.githubusercontent.com/') && value.includes('/public/uploads/')) ||
@@ -292,8 +294,8 @@ export const MediaInputControl: React.FC<MediaInputControlProps> = ({
 
               <p className="text-[11px] text-slate-500 font-sans mt-1">
                 {type === 'video'
-                  ? 'Supports MP4, WebM, MOV (up to 4 MB direct upload; use Google Drive / YouTube for larger videos)'
-                  : 'Supports PNG, JPG, WebP (up to 4 MB direct upload — Ideal 16:9 or vertical crop)'}
+                  ? 'Supports MP4, WebM, MOV (direct upload saved to Levlox Server up to 500 MB)'
+                  : 'Supports PNG, JPG, WebP (direct thumbnail upload saved to Levlox Server)'}
               </p>
 
               {/* Progress bar when uploading */}

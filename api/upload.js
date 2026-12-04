@@ -1,6 +1,10 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
 const DEFAULT_GITHUB_REPO = 'levloxtech/levlox-page-new-one';
 const DEFAULT_GITHUB_BRANCH = 'main';
 const DEFAULT_SUPABASE_BUCKET = 'levlox-media';
+const VPS_CONFIG_PATH = 'public/vps-config.json';
 const MAX_SERVERLESS_BYTES = 4.2 * 1024 * 1024;
 
 function setHeaders(res) {
@@ -8,7 +12,7 @@ function setHeaders(res) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-filename');
 }
 
 async function readRawBody(req) {
@@ -22,9 +26,13 @@ async function readRawBody(req) {
   return Buffer.concat(chunks);
 }
 
-function getSafeFileName(req) {
+function getRawInputName(req) {
   const url = new URL(req.url || '/api/upload', 'http://localhost');
-  const rawName = url.searchParams.get('filename') || `media_${Date.now()}.bin`;
+  const headerName = req.headers['x-filename'] ? decodeURIComponent(String(req.headers['x-filename'])) : '';
+  return url.searchParams.get('filename') || headerName || `media_${Date.now()}.bin`;
+}
+
+function getSafeFileName(rawName) {
   const dotIdx = rawName.lastIndexOf('.');
   const baseRaw = dotIdx > 0 ? rawName.slice(0, dotIdx) : rawName;
   const extRaw = dotIdx > 0 ? rawName.slice(dotIdx) : '';
@@ -47,6 +55,45 @@ function getContentType(fileName, req) {
   if (lower.endsWith('.webp')) return 'image/webp';
   if (lower.endsWith('.gif')) return 'image/gif';
   return 'application/octet-stream';
+}
+
+async function resolveVpsUrl() {
+  if (process.env.VPS_BACKEND_URL) {
+    return process.env.VPS_BACKEND_URL.replace(/\/+$/, '');
+  }
+  const token = process.env.GITHUB_TOKEN;
+  const repo = process.env.GITHUB_REPO || DEFAULT_GITHUB_REPO;
+  const branch = process.env.GITHUB_BRANCH || DEFAULT_GITHUB_BRANCH;
+
+  if (token) {
+    try {
+      const apiUrl = `https://api.github.com/repos/${repo}/contents/${VPS_CONFIG_PATH}?ref=${encodeURIComponent(branch)}`;
+      const res = await fetch(apiUrl, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'levlox-vercel-upload-proxy',
+        },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(4000),
+      });
+      if (res.ok) {
+        const meta = await res.json();
+        const decoded = Buffer.from(meta.content || '', 'base64').toString('utf8');
+        const parsed = decoded.trim() ? JSON.parse(decoded) : {};
+        if (parsed?.vpsUrl) return String(parsed.vpsUrl).replace(/\/+$/, '');
+      }
+    } catch {}
+  }
+
+  try {
+    const filePath = path.resolve(process.cwd(), VPS_CONFIG_PATH);
+    const raw = await readFile(filePath, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (parsed?.vpsUrl) return String(parsed.vpsUrl).replace(/\/+$/, '');
+  } catch {}
+
+  return '';
 }
 
 async function uploadToSupabase(url, key, bucket, safeName, buffer, contentType) {
@@ -89,9 +136,7 @@ async function uploadToVercelBlob(token, safeName, buffer, contentType) {
   }
 
   const data = await res.json();
-  if (!data?.url) {
-    throw new Error('Vercel Blob did not return a public URL');
-  }
+  if (!data?.url) throw new Error('Vercel Blob did not return a public URL');
   return data.url;
 }
 
@@ -135,21 +180,6 @@ export default async function handler(req, res) {
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   }
 
-  const sbUrl = process.env.SUPABASE_URL;
-  const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const sbBucket = process.env.SUPABASE_STORAGE_BUCKET || DEFAULT_SUPABASE_BUCKET;
-  const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
-  const ghToken = process.env.GITHUB_TOKEN;
-
-  if ((!sbUrl || !sbKey) && !blobToken && !ghToken) {
-    return res.status(503).json({
-      success: false,
-      configured: false,
-      error:
-        'Cloud media storage is not configured on the host server (missing SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY, BLOB_READ_WRITE_TOKEN, or GITHUB_TOKEN). Use a Google Drive / YouTube share link in the "Google Drive / URL" tab, or configure storage in Vercel.',
-    });
-  }
-
   try {
     const buffer = await readRawBody(req);
     if (!buffer.length) {
@@ -160,13 +190,44 @@ export default async function handler(req, res) {
       return res.status(413).json({
         success: false,
         error:
-          'File exceeds Vercel serverless 4.2 MB request limit. Upload larger videos to Google Drive or YouTube and paste the link.',
+          'File exceeds Vercel serverless 4.2 MB proxy limit. Direct VPS uploads support up to 500 MB when connected.',
       });
     }
 
-    const safeName = getSafeFileName(req);
-    const contentType = getContentType(safeName, req);
+    const rawName = getRawInputName(req);
+    const contentType = getContentType(rawName, req);
 
+    // Priority 0: Proxy to VPS local storage
+    const vpsUrl = await resolveVpsUrl();
+    if (vpsUrl) {
+      try {
+        const vpsRes = await fetch(`${vpsUrl}/api/upload?filename=${encodeURIComponent(rawName)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': contentType },
+          body: buffer,
+        });
+        if (vpsRes.ok) {
+          const data = await vpsRes.json();
+          return res.status(200).json(data);
+        }
+      } catch {}
+    }
+
+    const sbUrl = process.env.SUPABASE_URL;
+    const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const sbBucket = process.env.SUPABASE_STORAGE_BUCKET || DEFAULT_SUPABASE_BUCKET;
+    const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+    const ghToken = process.env.GITHUB_TOKEN;
+
+    if ((!sbUrl || !sbKey) && !blobToken && !ghToken) {
+      return res.status(503).json({
+        success: false,
+        configured: false,
+        error: 'No upload storage is connected on the server.',
+      });
+    }
+
+    const safeName = getSafeFileName(rawName);
     let url;
     let storage;
     if (sbUrl && sbKey) {

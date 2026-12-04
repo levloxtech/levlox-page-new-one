@@ -3,25 +3,36 @@
  * with real-time progress tracking, type validation, and fallback object URLs.
  */
 
+import { getActiveVpsBaseUrl } from './videoUtils';
+
 export interface UploadResult {
   success: boolean;
   url?: string;
+  directUrl?: string;
   filename?: string;
   size?: number;
   error?: string;
 }
 
 /**
- * Uploads a file (video, image, etc.) via /api/upload with progress tracking
+ * Uploads a file (video, image, thumbnail, etc.) directly to the live VPS backend when available
+ * (supporting up to 500 MB), or falls back to /api/upload.
  */
 export async function uploadMediaFile(
   file: File,
   onProgress?: (percent: number) => void
 ): Promise<UploadResult> {
+  const vpsBase = getActiveVpsBaseUrl();
+  const endpoint = vpsBase
+    ? `${vpsBase}/api/upload?filename=${encodeURIComponent(file.name)}`
+    : `/api/upload?filename=${encodeURIComponent(file.name)}`;
+
   return new Promise((resolve) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/upload', true);
-    xhr.setRequestHeader('x-filename', encodeURIComponent(file.name));
+    xhr.open('POST', endpoint, true);
+    if (!vpsBase) {
+      xhr.setRequestHeader('x-filename', encodeURIComponent(file.name));
+    }
     xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
 
     if (xhr.upload && onProgress) {

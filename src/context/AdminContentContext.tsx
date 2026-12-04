@@ -1,11 +1,13 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { TestimonialItem } from '../data/testimonialsData';
 import { DEFAULT_WORKSHOP, type WorkshopDetails } from '../data/workshopData';
+import { setActiveVpsBaseUrl } from '../utils/videoUtils';
 
 export interface PreviousWorkshopDetails {
   title: string;
   projectName: string;
   videoUrl: string;
+  thumbnailUrl?: string;
   duration: string;
   attendeesCount: number;
 }
@@ -135,6 +137,7 @@ interface AdminContentContextType {
   pushAllToServer: () => Promise<boolean>;
   syncStatus: 'synced' | 'saving' | 'offline';
   storageProvider: string;
+  vpsUrl: string;
   isAuthenticated: boolean;
   login: (email: string, pass: string) => boolean;
   logout: () => void;
@@ -150,6 +153,7 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const memberIds = ['mine', 'asmi', 'sathik', 'hari'];
   const [syncStatus, setSyncStatus] = useState<'synced' | 'saving' | 'offline'>('synced');
   const [storageProvider, setStorageProvider] = useState<string>('checking');
+  const [vpsUrl, setVpsUrl] = useState<string>('');
 
   const [contentStore, setContentStore] = useState<Record<string, TrainerContent>>(() => {
     const initial: Record<string, TrainerContent> = {};
@@ -184,6 +188,11 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
       const apiContentType = res?.headers.get('content-type') || '';
       const syncHeader = res?.headers.get('x-levlox-sync');
       const providerHeader = res?.headers.get('x-levlox-storage');
+      const vpsUrlHeader = res?.headers.get('x-levlox-vps-url') || '';
+      if (vpsUrlHeader) {
+        setActiveVpsBaseUrl(vpsUrlHeader);
+        setVpsUrl(vpsUrlHeader);
+      }
       if (res && res.ok && apiContentType.includes('application/json') && syncHeader !== 'unconfigured') {
         remoteAvailable = true;
         setStorageProvider(providerHeader || 'local-dev');
@@ -433,6 +442,7 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
         pushAllToServer,
         syncStatus,
         storageProvider,
+        vpsUrl,
         isAuthenticated,
         login,
         logout,

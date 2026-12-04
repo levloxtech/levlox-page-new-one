@@ -141,6 +141,7 @@ export const AdminModal: React.FC = () => {
       data.heroVideoUrl,
       data.heroThumbnailUrl,
       data.previousWorkshop?.videoUrl,
+      data.previousWorkshop?.thumbnailUrl,
       ...(data.testimonials || []).flatMap((t) => [t.imageUrl, t.videoUrl, t.linkedinUrl]),
     ];
     return urls.some((u) => typeof u === 'string' && u.trim().startsWith('blob:'));
@@ -236,13 +237,15 @@ export const AdminModal: React.FC = () => {
     }
     if (
       url.startsWith('/uploads/') ||
+      url.startsWith('/vps-uploads/') ||
+      url.includes('.trycloudflare.com/uploads/') ||
       url.includes('.blob.vercel-storage.com/') ||
       url.includes('supabase.co/storage/') ||
       (url.includes('raw.githubusercontent.com/') && url.includes('/public/uploads/')) ||
       url.includes('res.cloudinary.com/')
     ) {
       return {
-        label: 'Hosted Uploaded MP4 (All Devices)',
+        label: 'Hosted Uploaded MP4 (Levlox Server)',
         color: 'bg-emerald-50 text-emerald-800 border-emerald-300',
       };
     }
@@ -436,7 +439,9 @@ export const AdminModal: React.FC = () => {
                     : syncStatus === 'offline'
                     ? 'Local Only (No Cloud DB)'
                     : `DB Active (${
-                        storageProvider === 'supabase'
+                        storageProvider === 'vps'
+                          ? 'VPS Server'
+                          : storageProvider === 'supabase'
                           ? 'Supabase'
                           : storageProvider === 'firebase'
                           ? 'Firebase'
@@ -980,6 +985,24 @@ export const AdminModal: React.FC = () => {
                     }
                     placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
                     tip="Choose Google Drive share link or direct video file upload (.mp4, .webm)."
+                    accentColor="#D97706"
+                  />
+
+                  <MediaInputControl
+                    label="Previous Workshop Thumbnail Image"
+                    type="image"
+                    value={formData.previousWorkshop.thumbnailUrl || ''}
+                    onChange={(url) =>
+                      setFormData({
+                        ...formData,
+                        previousWorkshop: {
+                          ...formData.previousWorkshop,
+                          thumbnailUrl: url,
+                        },
+                      })
+                    }
+                    placeholder="https://drive.google.com/file/d/.../view?usp=sharing or image link"
+                    tip="Upload a custom thumbnail image directly to the Levlox server or paste an image link."
                     accentColor="#D97706"
                   />
 

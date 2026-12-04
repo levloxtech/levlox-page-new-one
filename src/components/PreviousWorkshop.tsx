@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Play, Users, X as CloseIcon } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAdminContent } from '../context/AdminContentContext';
-import { parseVideoUrl } from '../utils/videoUtils';
+import { parseVideoUrl, parseImageUrl } from '../utils/videoUtils';
 import { AdaptiveThumbnail } from './AdaptiveThumbnail';
 
 interface PreviousWorkshopProps {
@@ -175,17 +175,20 @@ export const PreviousWorkshop: React.FC<PreviousWorkshopProps> = () => {
                     }
                   }}
                 >
-                  {parsedVideo.thumbnailUrl ? (
-                    <AdaptiveThumbnail
-                      src={parsedVideo.thumbnailUrl}
-                      alt="Workshop Recording Thumbnail"
-                      tintColor={currentMember.colors.contrastBg}
-                      onRatioDetected={setIsPortraitOrSquare}
-                      bottomGradient
-                    />
-                  ) : (
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,#1E293B_0%,#090D16_100%)]" />
-                  )}
+                  {(() => {
+                    const workshopThumb = parseImageUrl(prevWorkshop.thumbnailUrl) || parsedVideo.thumbnailUrl;
+                    return workshopThumb ? (
+                      <AdaptiveThumbnail
+                        src={workshopThumb}
+                        alt="Workshop Recording Thumbnail"
+                        tintColor={currentMember.colors.contrastBg}
+                        onRatioDetected={setIsPortraitOrSquare}
+                        bottomGradient
+                      />
+                    ) : (
+                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,#1E293B_0%,#090D16_100%)]" />
+                    );
+                  })()}
 
                   {/* Frosted Play Button */}
                   <div

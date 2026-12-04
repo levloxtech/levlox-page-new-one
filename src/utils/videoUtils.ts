@@ -12,6 +12,38 @@ export interface ParsedVideo {
   directViewUrl?: string;
 }
 
+let activeVpsBaseUrl = '';
+
+export function setActiveVpsBaseUrl(url: string) {
+  activeVpsBaseUrl = (url || '').trim().replace(/\/+$/, '');
+}
+
+export function getActiveVpsBaseUrl(): string {
+  return activeVpsBaseUrl;
+}
+
+/**
+ * Resolves portable `/vps-uploads/<file>` or rotated `trycloudflare.com/uploads/<file>` URLs
+ * against the active VPS HTTPS origin so uploaded media never breaks across devices or restarts.
+ */
+export function resolveVpsMediaUrl(url?: string, baseOverride?: string): string {
+  if (!url) return '';
+  const cleaned = url.trim();
+  const base = (baseOverride ?? activeVpsBaseUrl).trim().replace(/\/+$/, '');
+
+  if (cleaned.startsWith('/vps-uploads/')) {
+    const filePart = cleaned.slice('/vps-uploads/'.length);
+    return base ? `${base}/uploads/${filePart}` : cleaned;
+  }
+
+  const cfMatch = cleaned.match(/^https:\/\/[a-zA-Z0-9-]+\.trycloudflare\.com\/uploads\/(.+)$/);
+  if (cfMatch && cfMatch[1] && base) {
+    return `${base}/uploads/${cfMatch[1]}`;
+  }
+
+  return cleaned;
+}
+
 /**
  * Extracts a clean URL from a string that might be wrapped in quotes or an iframe tag.
  */
@@ -38,7 +70,7 @@ export function parseVideoUrl(url?: string): ParsedVideo {
     return { type: 'none', embedUrl: '', originalUrl: '' };
   }
 
-  const cleaned = extractRawUrl(url);
+  const cleaned = resolveVpsMediaUrl(extractRawUrl(url));
   if (!cleaned) {
     return { type: 'none', embedUrl: '', originalUrl: '' };
   }
@@ -130,7 +162,7 @@ export function parseImageUrl(url?: string): string {
     return '';
   }
 
-  const cleaned = extractRawUrl(url);
+  const cleaned = resolveVpsMediaUrl(extractRawUrl(url));
   if (!cleaned) return '';
 
   // 1. Google Drive image link conversion:
