@@ -210,17 +210,29 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
   // Server Sync Engine: Talks directly to VPS once known
   const lastSyncAtRef = useRef<number>(0);
 
+  const isLocalDev =
+    typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
   const syncWithServer = useCallback(async (forceCheck = false) => {
     let remoteAvailable = false;
     try {
-      const knownVps = getActiveVpsBaseUrl();
       let res: Response | null = null;
+      const vpsBase = await ensureVpsBaseUrl(forceCheck);
 
-      if (knownVps && !forceCheck) {
-        res = await fetch(`${knownVps}/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+      if (vpsBase) {
+        setVpsUrl(vpsBase);
+        res = await fetch(`${vpsBase}/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+        // If cached tunnel URL rotated and failed, refresh /vps-config.json once
+        if ((!res || !res.ok) && !forceCheck) {
+          const freshVps = await ensureVpsBaseUrl(true);
+          if (freshVps && freshVps !== vpsBase) {
+            setVpsUrl(freshVps);
+            res = await fetch(`${freshVps}/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+          }
+        }
       }
 
-      if (!res || !res.ok) {
+      if ((!res || !res.ok) && isLocalDev) {
         res = await fetch(`/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
       }
 
@@ -233,42 +245,9 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
         setVpsUrl(vpsUrlHeader);
       }
 
-      // If /api/content is unavailable (static Cloudflare hosting),
-      // auto-discover the live VPS backend from public/vps-config.json or GitHub registry.
-      if (!res || !res.ok || !apiContentType.includes('application/json') || syncHeader === 'unconfigured') {
-        let discoveredVps = knownVps;
-        if (!discoveredVps || forceCheck) {
-          const cfgSources = [
-            `/vps-config.json?t=${Date.now()}`,
-            `https://raw.githubusercontent.com/levloxtech/levlox-page-new-one/main/public/vps-config.json?t=${Date.now()}`,
-          ];
-          for (const cfgUrl of cfgSources) {
-            try {
-              const cfgRes = await fetch(cfgUrl, { cache: 'no-store' });
-              if (cfgRes.ok) {
-                const cfgJson = await cfgRes.json();
-                if (cfgJson?.vpsUrl) {
-                  discoveredVps = String(cfgJson.vpsUrl).replace(/\/+$/, '');
-                  break;
-                }
-              }
-            } catch {}
-          }
-        }
-        if (discoveredVps) {
-          setActiveVpsBaseUrl(discoveredVps);
-          setVpsUrl(discoveredVps);
-          const vpsRes = await fetch(`${discoveredVps}/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
-          const vpsCt = vpsRes?.headers.get('content-type') || '';
-          if (vpsRes && vpsRes.ok && vpsCt.includes('application/json')) {
-            res = vpsRes;
-            remoteAvailable = true;
-            setStorageProvider('vps');
-          }
-        }
-      } else {
+      if (res && res.ok && apiContentType.includes('application/json') && syncHeader !== 'unconfigured') {
         remoteAvailable = true;
-        setStorageProvider(providerHeader || (knownVps ? 'vps' : 'local-dev'));
+        setStorageProvider(providerHeader || (vpsBase ? 'vps' : 'local-dev'));
       }
 
       if (!remoteAvailable) {
@@ -312,7 +291,7 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     } catch {
       setSyncStatus('offline');
     }
-  }, []);
+  }, [isLocalDev]);
 
   useEffect(() => {
     const initTimer = setTimeout(() => {
@@ -381,6 +360,9 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     ensureVpsBaseUrl()
       .then((vpsBase) => {
         if (vpsBase) setVpsUrl(vpsBase);
+        if (!vpsBase && !isLocalDev) {
+          return null;
+        }
         const postUrl = vpsBase ? `${vpsBase}/api/content` : '/api/content';
         return fetch(postUrl, {
           method: 'POST',
@@ -389,6 +371,10 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
         });
       })
       .then(async (res) => {
+        if (!res) {
+          setSyncStatus('offline');
+          return;
+        }
         const ct = res.headers.get('content-type') || '';
         if (!res.ok || !ct.includes('application/json')) {
           setSyncStatus('offline');
@@ -418,13 +404,14 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }));
 
     ensureVpsBaseUrl()
-      .then((vpsBase) =>
-        fetch(vpsBase ? `${vpsBase}/api/content` : '/api/content', {
+      .then((vpsBase) => {
+        if (!vpsBase && !isLocalDev) return null;
+        return fetch(vpsBase ? `${vpsBase}/api/content` : '/api/content', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ [key]: defaultData }),
-        })
-      )
+        });
+      })
       .catch(() => {});
   };
 
@@ -466,6 +453,10 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     try {
       const vpsBase = await ensureVpsBaseUrl();
       if (vpsBase) setVpsUrl(vpsBase);
+      if (!vpsBase && !isLocalDev) {
+        setSyncStatus('offline');
+        return false;
+      }
       const cleanPayload: Record<string, TrainerContent> = {};
       for (const id of MEMBER_IDS) {
         cleanPayload[id] = sanitizeTrainerContent(contentStoreRef.current[id] || DEFAULT_CONTENT_BY_MEMBER[id]);

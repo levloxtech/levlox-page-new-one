@@ -43,8 +43,8 @@ export function getActiveVpsBaseUrl(): string {
  * Ensures the live VPS backend URL is discovered before any admin upload or save,
  * preventing race conditions right after page load.
  */
-export async function ensureVpsBaseUrl(): Promise<string> {
-  if (activeVpsBaseUrl) return activeVpsBaseUrl;
+export async function ensureVpsBaseUrl(forceRefresh = false): Promise<string> {
+  if (activeVpsBaseUrl && !forceRefresh) return activeVpsBaseUrl;
 
   const cfgSources = [
     `/vps-config.json?t=${Date.now()}`,

@@ -137,6 +137,15 @@ export async function uploadMediaFile(
   onProgress?: (percent: number) => void
 ): Promise<UploadResult> {
   const vpsBase = await ensureVpsBaseUrl();
+  const isLocalDev =
+    typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+  if (!vpsBase && !isLocalDev) {
+    return {
+      success: false,
+      error: 'VPS upload server is unreachable right now. Please try again or paste a Google Drive / YouTube URL.',
+    };
+  }
 
   if (vpsBase && file.size > CHUNK_THRESHOLD_BYTES) {
     return uploadChunkedToVps(vpsBase, file, onProgress);
@@ -221,6 +230,9 @@ export async function deleteUploadedMedia(url: string): Promise<boolean> {
     return false;
   }
   const vpsBase = await ensureVpsBaseUrl();
+  const isLocalDev =
+    typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  if (!vpsBase && !isLocalDev) return false;
   const endpoint = vpsBase
     ? `${vpsBase}/api/upload?url=${encodeURIComponent(url)}`
     : `/api/upload?url=${encodeURIComponent(url)}`;
