@@ -22,12 +22,35 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useAdminContent, type TrainerContent } from '../../context/AdminContentContext';
+import { useTheme } from '../../context/ThemeContext';
 import { MEMBERS_DATA } from '../../data/membersData';
 import { parseVideoUrl, parseImageUrl } from '../../utils/videoUtils';
 import { MediaInputControl } from './MediaInputControl';
 import { AdaptiveThumbnail } from '../AdaptiveThumbnail';
 import { CleanVideoPlayer } from '../CleanVideoPlayer';
 import type { TestimonialItem } from '../../data/testimonialsData';
+
+function stripDeadBlobUrls(data: TrainerContent): TrainerContent {
+  const clean = (u?: string) => (u && u.trim().startsWith('blob:') ? '' : u || '');
+  return {
+    ...data,
+    heroVideoUrl: clean(data.heroVideoUrl),
+    heroThumbnailUrl: clean(data.heroThumbnailUrl),
+    previousWorkshop: {
+      ...data.previousWorkshop,
+      videoUrl: clean(data.previousWorkshop?.videoUrl),
+      thumbnailUrl: clean(data.previousWorkshop?.thumbnailUrl),
+    },
+    testimonials: Array.isArray(data.testimonials)
+      ? data.testimonials.map((t) => ({
+          ...t,
+          imageUrl: clean(t.imageUrl),
+          videoUrl: clean(t.videoUrl),
+          linkedinUrl: clean(t.linkedinUrl),
+        }))
+      : [],
+  };
+}
 
 export const AdminModal: React.FC = () => {
   const {
@@ -106,23 +129,40 @@ export const AdminModal: React.FC = () => {
     return () => clearTimeout(timer);
   }, [syncStatus, pendingSyncInfo]);
 
+  const { currentMember: pageMember } = useTheme();
+
   // Edit states for current trainer
   const currentData = getContent(selectedTrainerId);
-  const [formData, setFormData] = useState<TrainerContent>(currentData);
+  const [formData, setFormDataState] = useState<TrainerContent>(() => stripDeadBlobUrls(currentData));
+  const isDirtyRef = useRef(false);
 
-  // Ensure opening Admin Hub or switching trainers loads the freshest server state
+  const setFormData = (next: TrainerContent) => {
+    isDirtyRef.current = true;
+    setFormDataState(next);
+  };
+
+  // Ensure opening Admin Hub selects the active page's trainer and loads the freshest server state
   const prevOpenRef = useRef(isAdminModalOpen);
   useEffect(() => {
-    if (isAdminModalOpen && !prevOpenRef.current) {
-      setFormData(getContent(selectedTrainerId));
-    }
-    prevOpenRef.current = isAdminModalOpen;
-  }, [isAdminModalOpen, selectedTrainerId, getContent]);
+    const syncTimer = setTimeout(() => {
+      if (isAdminModalOpen && !prevOpenRef.current) {
+        const activeRouteTrainer = pageMember.id;
+        setSelectedTrainerId(activeRouteTrainer);
+        isDirtyRef.current = false;
+        setFormDataState(stripDeadBlobUrls(getContent(activeRouteTrainer)));
+      } else if (isAdminModalOpen && !isDirtyRef.current) {
+        setFormDataState(stripDeadBlobUrls(currentData));
+      }
+      prevOpenRef.current = isAdminModalOpen;
+    }, 0);
+    return () => clearTimeout(syncTimer);
+  }, [isAdminModalOpen, pageMember.id, currentData, getContent, setSelectedTrainerId]);
 
   // When switching selected trainer, sync local form data
   const handleTrainerChange = (id: string) => {
+    isDirtyRef.current = false;
     setSelectedTrainerId(id);
-    setFormData(getContent(id));
+    setFormDataState(stripDeadBlobUrls(getContent(id)));
     setEditingTestimonial(null);
   };
 
@@ -180,6 +220,7 @@ export const AdminModal: React.FC = () => {
       return;
     }
     const trainerName = MEMBERS_DATA[selectedTrainerId]?.memberName || 'Trainer';
+    isDirtyRef.current = false;
     triggerSyncedUpdate(
       formData,
       `Settings saved & synced live! All laptops and phones will see ${trainerName}'s updates.`,
@@ -190,7 +231,8 @@ export const AdminModal: React.FC = () => {
   const handleReset = () => {
     if (window.confirm('Reset this trainer back to default factory content?')) {
       resetContent(selectedTrainerId);
-      setFormData(getContent(selectedTrainerId));
+      isDirtyRef.current = false;
+      setFormDataState(getContent(selectedTrainerId));
       showToast('Reset to factory default content.', 'success', 3500);
     }
   };
@@ -606,32 +648,26 @@ export const AdminModal: React.FC = () => {
 
           {/* Offline Sync Warning Banner */}
           {syncStatus === 'offline' && (
-            <div className="mx-6 mt-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-sans flex items-start gap-2.5 shadow-2xs">
-              <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <p className="font-bold">
-                  No Cloud Database Connected Yet — Edits Only Show in This Chrome Profile
-                </p>
-                <p className="text-amber-800 leading-relaxed">
-                  That is why uploaded testimonials/images show in this login profile only and do not appear in another
-                  email/browser profile. Connect any one cloud database in{' '}
-                  <strong>Vercel Project Settings &rarr; Environment Variables</strong> and redeploy:
-                </p>
-                <ul className="list-disc list-inside text-amber-900 space-y-0.5 pt-0.5 font-mono text-[11px]">
-                  <li>
-                    <strong>Supabase (DB + Media Storage):</strong> SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
-                  </li>
-                  <li>
-                    <strong>Firebase Realtime DB:</strong> FIREBASE_DATABASE_URL
-                  </li>
-                  <li>
-                    <strong>Vercel KV / Upstash:</strong> KV_REST_API_URL + KV_REST_API_TOKEN (+ BLOB_READ_WRITE_TOKEN)
-                  </li>
-                  <li>
-                    <strong>GitHub Repo DB + Media:</strong> GITHUB_TOKEN
-                  </li>
-                </ul>
+            <div className="mx-6 mt-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-sans flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+              <div className="flex items-start gap-2.5 flex-1 min-w-[240px]">
+                <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="font-bold">
+                    VPS Live Database Sync Offline — Edits Saved Locally Until Reconnected
+                  </p>
+                  <p className="text-amber-800 leading-relaxed">
+                    Could not reach the Levlox VPS media backend (<span className="font-mono">/vps-config.json</span>). Click Reconnect to sync all trainers across devices.
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => syncToServer(true)}
+                className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer flex-shrink-0"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Reconnect VPS</span>
+              </button>
             </div>
           )}
 
@@ -667,6 +703,7 @@ export const AdminModal: React.FC = () => {
                 <div className="bg-white border border-[#E3DCF0] rounded-2xl p-5 shadow-sm space-y-5">
                   {/* Hero Masterclass Video (Google Drive Link or Upload File) */}
                   <MediaInputControl
+                    key={`${selectedTrainerId}-hero-video`}
                     label="Hero Masterclass Video"
                     type="video"
                     value={formData.heroVideoUrl}
@@ -678,6 +715,7 @@ export const AdminModal: React.FC = () => {
 
                   {/* Video Thumbnail (Google Drive Link or Upload Image) */}
                   <MediaInputControl
+                    key={`${selectedTrainerId}-hero-thumb`}
                     label="Video Thumbnail Image"
                     type="image"
                     value={formData.heroThumbnailUrl || ''}
@@ -981,6 +1019,7 @@ export const AdminModal: React.FC = () => {
 
                 <div className="bg-white border border-[#E3DCF0] rounded-2xl p-5 shadow-sm space-y-4">
                   <MediaInputControl
+                    key={`${selectedTrainerId}-prev-video`}
                     label="Previous Workshop Recording Video"
                     type="video"
                     value={formData.previousWorkshop.videoUrl}
@@ -999,6 +1038,7 @@ export const AdminModal: React.FC = () => {
                   />
 
                   <MediaInputControl
+                    key={`${selectedTrainerId}-prev-thumb`}
                     label="Previous Workshop Thumbnail Image"
                     type="image"
                     value={formData.previousWorkshop.thumbnailUrl || ''}
@@ -1375,6 +1415,7 @@ export const AdminModal: React.FC = () => {
 
               <div>
                 <MediaInputControl
+                  key={`${editingTestimonial.id}-img`}
                   label="Student Thumbnail Photo"
                   type="image"
                   value={editingTestimonial.imageUrl || ''}
@@ -1389,6 +1430,7 @@ export const AdminModal: React.FC = () => {
 
               <div>
                 <MediaInputControl
+                  key={`${editingTestimonial.id}-vid`}
                   label="Testimonial Video"
                   type="video"
                   value={

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import type { TestimonialItem } from '../data/testimonialsData';
 import { DEFAULT_WORKSHOP, type WorkshopDetails } from '../data/workshopData';
-import { setActiveVpsBaseUrl, getActiveVpsBaseUrl } from '../utils/videoUtils';
+import { setActiveVpsBaseUrl, getActiveVpsBaseUrl, ensureVpsBaseUrl } from '../utils/videoUtils';
 
 function cleanMediaUrl(url?: string): string {
   const trimmed = (url || '').trim();
@@ -160,7 +160,7 @@ interface AdminContentContextType {
   getContent: (memberId: string) => TrainerContent;
   updateContent: (memberId: string, patch: Partial<TrainerContent>) => void;
   resetContent: (memberId: string) => void;
-  syncToServer: () => Promise<void>;
+  syncToServer: (forceCheck?: boolean) => Promise<void>;
   pushAllToServer: () => Promise<boolean>;
   syncStatus: 'synced' | 'saving' | 'offline';
   storageProvider: string;
@@ -284,28 +284,16 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
         if (remote && typeof remote === 'object') {
           const prev = contentStoreRef.current;
           const updatedStore: Record<string, TrainerContent> = { ...prev };
-          const toPush: Record<string, TrainerContent> = {};
-          let hasLocalUnsynced = false;
 
           for (const id of MEMBER_IDS) {
             const remoteMember = remote[id]
               ? sanitizeTrainerContent({ ...DEFAULT_CONTENT_BY_MEMBER[id], ...remote[id] })
               : null;
-            const localMember = prev[id] ? sanitizeTrainerContent(prev[id]) : null;
 
             if (remoteMember) {
               updatedStore[id] = remoteMember;
-            }
-
-            if (
-              localMember &&
-              ((localMember.testimonials && localMember.testimonials.length > 0 && (!remoteMember?.testimonials || remoteMember.testimonials.length === 0)) ||
-               (localMember.heroVideoUrl && !remoteMember?.heroVideoUrl) ||
-               (localMember.previousWorkshop?.videoUrl && !remoteMember?.previousWorkshop?.videoUrl))
-            ) {
-              hasLocalUnsynced = true;
-              toPush[id] = localMember;
-              updatedStore[id] = localMember;
+            } else if (prev[id]) {
+              updatedStore[id] = sanitizeTrainerContent(prev[id]);
             }
 
             try {
@@ -314,25 +302,7 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
           }
 
           setContentStore(updatedStore);
-
-          if (remoteAvailable && hasLocalUnsynced && Object.keys(toPush).length > 0) {
-            setSyncStatus('saving');
-            const targetVps = getActiveVpsBaseUrl();
-            fetch(targetVps ? `${targetVps}/api/content` : '/api/content', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(toPush),
-            })
-              .then(async (postRes) => {
-                const ct = postRes.headers.get('content-type') || '';
-                const data = ct.includes('application/json') ? await postRes.json().catch(() => null) : null;
-                if (data?.storage) setStorageProvider(data.storage);
-                setSyncStatus(postRes.ok && data && data.ok !== false ? 'synced' : 'offline');
-              })
-              .catch(() => setSyncStatus('offline'));
-          } else {
-            setSyncStatus(remoteAvailable ? 'synced' : 'offline');
-          }
+          setSyncStatus(remoteAvailable ? 'synced' : 'offline');
           return;
         }
       }
@@ -390,51 +360,49 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const updateContent = (memberId: string, patch: Partial<TrainerContent>) => {
     const key = memberId === '/' || memberId === '' ? 'mine' : memberId;
-    setSyncStatus('saving');
-
-    setContentStore((prev) => {
-      const current = prev[key] || DEFAULT_CONTENT_BY_MEMBER[key] || DEFAULT_CONTENT_BY_MEMBER.mine;
-      const updated = {
-        ...current,
-        ...patch,
-      };
-
-      try {
-        localStorage.setItem(`levlox_trainer_content_${key}`, JSON.stringify(updated));
-      } catch (err) {
-        console.error('Failed to save to localStorage:', err);
-      }
-
-      // Automatically sync to VPS directly when active (else /api/content) so ALL devices see updates immediately
-      setSyncStatus('saving');
-      const vpsBase = getActiveVpsBaseUrl();
-      const postUrl = vpsBase ? `${vpsBase}/api/content` : '/api/content';
-      fetch(postUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ [key]: updated }),
-      })
-        .then(async (res) => {
-          const ct = res.headers.get('content-type') || '';
-          if (!res.ok || !ct.includes('application/json')) {
-            setSyncStatus('offline');
-            return;
-          }
-          const payload = await res.json().catch(() => null);
-          if (payload && payload.ok !== false && !payload.error) {
-            if (payload.storage) setStorageProvider(payload.storage);
-            setSyncStatus('synced');
-          } else {
-            setSyncStatus('offline');
-          }
-        })
-        .catch(() => setSyncStatus('offline'));
-
-      return {
-        ...prev,
-        [key]: updated,
-      };
+    const current = contentStoreRef.current[key] || DEFAULT_CONTENT_BY_MEMBER[key] || DEFAULT_CONTENT_BY_MEMBER.mine;
+    const updated = sanitizeTrainerContent({
+      ...current,
+      ...patch,
     });
+
+    try {
+      localStorage.setItem(`levlox_trainer_content_${key}`, JSON.stringify(updated));
+    } catch (err) {
+      console.error('Failed to save to localStorage:', err);
+    }
+
+    setContentStore((prev) => ({
+      ...prev,
+      [key]: updated,
+    }));
+
+    setSyncStatus('saving');
+    ensureVpsBaseUrl()
+      .then((vpsBase) => {
+        if (vpsBase) setVpsUrl(vpsBase);
+        const postUrl = vpsBase ? `${vpsBase}/api/content` : '/api/content';
+        return fetch(postUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [key]: updated }),
+        });
+      })
+      .then(async (res) => {
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) {
+          setSyncStatus('offline');
+          return;
+        }
+        const payload = await res.json().catch(() => null);
+        if (payload && payload.ok !== false && !payload.error) {
+          if (payload.storage) setStorageProvider(payload.storage);
+          setSyncStatus('synced');
+        } else {
+          setSyncStatus('offline');
+        }
+      })
+      .catch(() => setSyncStatus('offline'));
   };
 
   const resetContent = (memberId: string) => {
@@ -449,12 +417,15 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
       [key]: defaultData,
     }));
 
-    const vpsBase = getActiveVpsBaseUrl();
-    fetch(vpsBase ? `${vpsBase}/api/content` : '/api/content', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ [key]: defaultData }),
-    }).catch(() => {});
+    ensureVpsBaseUrl()
+      .then((vpsBase) =>
+        fetch(vpsBase ? `${vpsBase}/api/content` : '/api/content', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [key]: defaultData }),
+        })
+      )
+      .catch(() => {});
   };
 
   const login = (email: string, pass: string): boolean => {
@@ -493,11 +464,16 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const pushAllToServer = async (): Promise<boolean> => {
     setSyncStatus('saving');
     try {
-      const vpsBase = getActiveVpsBaseUrl();
+      const vpsBase = await ensureVpsBaseUrl();
+      if (vpsBase) setVpsUrl(vpsBase);
+      const cleanPayload: Record<string, TrainerContent> = {};
+      for (const id of MEMBER_IDS) {
+        cleanPayload[id] = sanitizeTrainerContent(contentStoreRef.current[id] || DEFAULT_CONTENT_BY_MEMBER[id]);
+      }
       const res = await fetch(vpsBase ? `${vpsBase}/api/content` : '/api/content', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(contentStore),
+        body: JSON.stringify(cleanPayload),
       });
       const ct = res.headers.get('content-type') || '';
       const payload = ct.includes('application/json') ? await res.json().catch(() => null) : null;

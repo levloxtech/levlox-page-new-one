@@ -40,6 +40,36 @@ export function getActiveVpsBaseUrl(): string {
 }
 
 /**
+ * Ensures the live VPS backend URL is discovered before any admin upload or save,
+ * preventing race conditions right after page load.
+ */
+export async function ensureVpsBaseUrl(): Promise<string> {
+  if (activeVpsBaseUrl) return activeVpsBaseUrl;
+
+  const cfgSources = [
+    `/vps-config.json?t=${Date.now()}`,
+    `https://raw.githubusercontent.com/levloxtech/levlox-page-new-one/main/public/vps-config.json?t=${Date.now()}`,
+  ];
+
+  for (const cfgUrl of cfgSources) {
+    try {
+      const res = await fetch(cfgUrl, { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.vpsUrl) {
+          setActiveVpsBaseUrl(String(json.vpsUrl));
+          return activeVpsBaseUrl;
+        }
+      }
+    } catch {
+      // Try next registry source
+    }
+  }
+
+  return '';
+}
+
+/**
  * Resolves portable `/vps-uploads/<file>` or rotated `trycloudflare.com/uploads/<file>` URLs
  * against the active VPS HTTPS origin so uploaded media never breaks across devices or restarts.
  */

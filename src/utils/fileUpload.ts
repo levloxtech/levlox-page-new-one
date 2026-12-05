@@ -3,7 +3,7 @@
  * with real-time progress tracking, type validation, and fallback object URLs.
  */
 
-import { getActiveVpsBaseUrl } from './videoUtils';
+import { ensureVpsBaseUrl } from './videoUtils';
 
 export interface UploadResult {
   success: boolean;
@@ -136,7 +136,7 @@ export async function uploadMediaFile(
   file: File,
   onProgress?: (percent: number) => void
 ): Promise<UploadResult> {
-  const vpsBase = getActiveVpsBaseUrl();
+  const vpsBase = await ensureVpsBaseUrl();
 
   if (vpsBase && file.size > CHUNK_THRESHOLD_BYTES) {
     return uploadChunkedToVps(vpsBase, file, onProgress);
@@ -220,7 +220,7 @@ export async function deleteUploadedMedia(url: string): Promise<boolean> {
   if (!url || (!url.startsWith('/vps-uploads/') && !url.includes('.trycloudflare.com/uploads/'))) {
     return false;
   }
-  const vpsBase = getActiveVpsBaseUrl();
+  const vpsBase = await ensureVpsBaseUrl();
   const endpoint = vpsBase
     ? `${vpsBase}/api/upload?url=${encodeURIComponent(url)}`
     : `/api/upload?url=${encodeURIComponent(url)}`;
