@@ -559,9 +559,12 @@ export const CompanyHomePage: React.FC = () => {
         {/* Center Content: Headline + Subtitle + Action CTAs */}
         <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 text-center pt-3 sm:pt-4">
           {/* Main Headline (Enhanced for Phone & Desktop Impact) */}
-          <h1 className="text-[34px] min-[390px]:text-[40px] sm:text-6xl md:text-7xl lg:text-[88px] font-black text-slate-950 tracking-[-0.035em] leading-[1.08] sm:leading-[1.05] max-w-4xl mx-auto drop-shadow-2xs">
-            Bold Ideas That <br />
-            Start With Vision<span className="text-[#BEEE44]">.</span>
+          <h1 className="text-[28px] min-[390px]:text-[32px] sm:text-5xl md:text-6xl lg:text-[62px] font-black text-slate-950 tracking-[-0.03em] leading-[1.12] sm:leading-[1.08] max-w-5xl mx-auto drop-shadow-2xs text-balance">
+            We Save People From Layoffs &amp; Getting Replaced by{' '}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-700 via-indigo-700 to-slate-950">
+              AI
+            </span>{' '}
+            Through AI Automations<span className="text-[#BEEE44]">.</span>
           </h1>
 
           {/* Refined Subtitle */}
@@ -629,118 +632,26 @@ export const CompanyHomePage: React.FC = () => {
           <div className="text-center max-w-3xl mx-auto mb-14 sm:mb-16">
             <span className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-widest text-violet-900 bg-violet-100/70 px-4 py-1.5 rounded-full border border-violet-200/80 shadow-2xs">
               <span className="w-1.5 h-1.5 rounded-full bg-violet-600 animate-pulse" />
-              CORE SERVICES
+              SERVICES
             </span>
             <h2 className="text-3xl sm:text-5xl font-black text-slate-950 mt-3.5 tracking-tight">
-              Two Flagship Services. <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-700 via-indigo-700 to-slate-900">One Complete Path.</span>
+              Choose Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-700 via-indigo-700 to-slate-900">Path.</span>
             </h2>
             <p className="text-sm sm:text-base text-slate-600 mt-2.5 max-w-xl mx-auto font-normal leading-relaxed">
-              Choose between live hands-on cohort acceleration or full portal access to our core engineering repositories.
+              Dedicated tracks built for Students and Working Professionals ready to master AI automations.
             </p>
           </div>
 
           {/* 2-Column Aesthetic Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 max-w-5xl mx-auto">
-            {/* SERVICE 1: 45-DAY AGENTIC AI TRAINING */}
-            <div className="bg-white rounded-[32px] border border-slate-200/90 p-5 sm:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.06)] hover:shadow-[0_30px_70px_rgba(124,58,237,0.14)] hover:border-violet-300 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
-              <div>
-                {/* Media Showcase: Official LevLox Engineering Team Frame */}
-                <div className="rounded-[22px] overflow-hidden aspect-[16/10] bg-slate-950 border border-slate-200/80 mb-5 relative group">
-                  <img
-                    src="/levlox-team.png"
-                    alt="LevLox AI Engineering Team — 45-Day Live Cohort Mentors"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent pointer-events-none"></div>
-                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-[11px] font-mono">
-                    <span className="bg-slate-950/75 backdrop-blur-md px-3 py-1 rounded-full border border-white/20 font-bold tracking-tight">
-                      THE LEVLOX TEAM
-                    </span>
-                    <span className="text-emerald-300 font-bold flex items-center gap-1.5 bg-slate-950/75 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                      45 DAYS LIVE
-                    </span>
-                  </div>
-                </div>
-
-                {/* Micro Specification Badges */}
-                <div className="flex items-center gap-2 mb-3.5 flex-wrap">
-                  <span className="px-3 py-1 rounded-full bg-violet-50 text-violet-800 border border-violet-200/90 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
-                    <span className="w-1.5 h-1.5 rounded-full bg-violet-600"></span>
-                    <span>45-Day Cohort</span>
-                  </span>
-                  <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/90 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
-                    <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Daily Live Sprints</span>
-                  </span>
-                  <span className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200/90 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>Multi-Agent Swarms</span>
-                  </span>
-                </div>
-
-                {/* Title & Subtitle Hierarchy */}
-                <h3 className="text-2xl sm:text-[28px] font-black text-slate-950 tracking-tight leading-tight">
-                  Training on Agentic AI
-                </h3>
-                <div className="inline-flex items-center gap-2 mt-1.5 px-3 py-1 rounded-full bg-violet-100/80 text-violet-800 text-xs font-extrabold tracking-tight border border-violet-200/70">
-                  <span className="w-1.5 h-1.5 rounded-full bg-violet-600 animate-pulse"></span>
-                  <span>45-Day Industrial Accelerator</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#BEEE44]"></span>
-                </div>
-
-                {/* Description */}
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-3 font-medium">
-                  45-day live industrial cohort led directly by Levlox founders. Build autonomous ReAct swarms, LangGraph state machines, and Groq LLMOps with architect-audited PRs.
-                </p>
-
-                {/* Clean Porsche-Style Spec Telemetry Strip */}
-                <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2.5 text-center">
-                  <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/90 hover:border-violet-300 hover:bg-white hover:shadow-xs transition-all">
-                    <div className="text-sm sm:text-base font-black text-slate-950">45 Days</div>
-                    <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Live Sprints</div>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/90 hover:border-violet-300 hover:bg-white hover:shadow-xs transition-all">
-                    <div className="text-sm sm:text-base font-black text-slate-950">LangGraph</div>
-                    <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">ReAct Swarms</div>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/90 hover:border-violet-300 hover:bg-white hover:shadow-xs transition-all">
-                    <div className="text-sm sm:text-base font-black text-slate-950">Audited PRs</div>
-                    <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Architect Reviews</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Button: Contact Us to Enroll */}
-              <div className="mt-6 pt-4 border-t border-slate-100">
-                <button
-                  onClick={() => scrollToSection('contact')}
-                  className="w-full inline-flex items-center justify-between py-3.5 px-6 rounded-full bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-bold text-xs sm:text-sm tracking-tight transition-all duration-300 shadow-[0_8px_20px_rgba(124,58,237,0.35)] hover:shadow-[0_12px_28px_rgba(124,58,237,0.5)] hover:scale-[1.01] active:scale-98 group/btn cursor-pointer border border-violet-400/30"
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>Contact Us to Enroll</span>
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#BEEE44] text-black text-[10px] font-mono font-black tracking-tight">
-                      Agentic AI
-                    </span>
-                    <ArrowUpRight className="w-4 h-4 text-white group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {/* SERVICE 2: PORTAL ACCESS (PYTHON, ML, SQL) */}
+            {/* SERVICE 1: STUDENTS (PORTAL ACCESS — PYTHON, ML, SQL) */}
             <div className="bg-white rounded-[32px] border border-slate-200/90 p-5 sm:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.06)] hover:shadow-[0_30px_70px_rgba(59,130,246,0.14)] hover:border-blue-300 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
               <div>
                 {/* Media Showcase: High-Contrast Inset Frame */}
                 <div className="rounded-[22px] overflow-hidden aspect-[16/10] bg-slate-950 border border-slate-200/80 mb-5 relative group">
                   <img
                     src="/portal.png"
-                    alt="Student Learning Portal: Python, ML, SQL"
+                    alt="Students Portal Access: Python, ML, SQL"
                     loading="lazy"
                     decoding="async"
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
@@ -748,7 +659,7 @@ export const CompanyHomePage: React.FC = () => {
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent pointer-events-none"></div>
                   <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-[11px] font-mono">
                     <span className="bg-slate-950/75 backdrop-blur-md px-3 py-1 rounded-full border border-white/20 font-bold tracking-tight">
-                      STUDENT REPOSITORY
+                      FOR STUDENTS
                     </span>
                     <span className="text-blue-300 font-bold flex items-center gap-1.5 bg-slate-950/75 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
                       <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
@@ -776,20 +687,20 @@ export const CompanyHomePage: React.FC = () => {
 
                 {/* Title & Subtitle Hierarchy */}
                 <h3 className="text-2xl sm:text-[28px] font-black text-slate-950 tracking-tight leading-tight">
-                  Portal Access &bull; Python, ML, SQL
+                  Students
                 </h3>
                 <div className="inline-flex items-center gap-2 mt-1.5 px-3 py-1 rounded-full bg-blue-100/80 text-blue-800 text-xs font-extrabold tracking-tight border border-blue-200/70">
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
-                  <span>Interactive Course Workspace</span>
+                  <span>Portal Access &bull; Python, ML, SQL</span>
                   <span className="w-1.5 h-1.5 rounded-full bg-[#BEEE44]"></span>
                 </div>
 
                 {/* Description */}
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-3 font-medium">
-                  Full portal access to modular courses in Python 3.11, Machine Learning, and Production SQL for enterprise vector pipelines.
+                  Full interactive portal access to structured courses in Python 3.11, Machine Learning, and Production SQL for enterprise vector pipelines.
                 </p>
 
-                {/* Clean Porsche-Style Spec Telemetry Strip */}
+                {/* Clean Spec Telemetry Strip */}
                 <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2.5 text-center">
                   <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/90 hover:border-blue-300 hover:bg-white hover:shadow-xs transition-all">
                     <div className="text-sm sm:text-base font-black text-slate-950">Python 3.11</div>
@@ -827,6 +738,98 @@ export const CompanyHomePage: React.FC = () => {
                 </a>
               </div>
             </div>
+
+            {/* SERVICE 2: WORKING PROFESSIONALS (45-DAY AGENTIC AI TRAINING) */}
+            <div className="bg-white rounded-[32px] border border-slate-200/90 p-5 sm:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.06)] hover:shadow-[0_30px_70px_rgba(124,58,237,0.14)] hover:border-violet-300 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
+              <div>
+                {/* Media Showcase: Official LevLox Engineering Team Frame */}
+                <div className="rounded-[22px] overflow-hidden aspect-[16/10] bg-slate-950 border border-slate-200/80 mb-5 relative group">
+                  <img
+                    src="/levlox-team.png"
+                    alt="LevLox AI Engineering Team — Working Professionals Live Cohort"
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent pointer-events-none"></div>
+                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-[11px] font-mono">
+                    <span className="bg-slate-950/75 backdrop-blur-md px-3 py-1 rounded-full border border-white/20 font-bold tracking-tight">
+                      WORKING PROFESSIONALS
+                    </span>
+                    <span className="text-emerald-300 font-bold flex items-center gap-1.5 bg-slate-950/75 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                      45 DAYS LIVE
+                    </span>
+                  </div>
+                </div>
+
+                {/* Micro Specification Badges */}
+                <div className="flex items-center gap-2 mb-3.5 flex-wrap">
+                  <span className="px-3 py-1 rounded-full bg-violet-50 text-violet-800 border border-violet-200/90 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                    <span className="w-1.5 h-1.5 rounded-full bg-violet-600"></span>
+                    <span>45-Day Cohort</span>
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/90 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                    <Clock className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Daily Live Sprints</span>
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200/90 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Multi-Agent Swarms</span>
+                  </span>
+                </div>
+
+                {/* Title & Subtitle Hierarchy */}
+                <h3 className="text-2xl sm:text-[28px] font-black text-slate-950 tracking-tight leading-tight">
+                  Working Professionals
+                </h3>
+                <div className="inline-flex items-center gap-2 mt-1.5 px-3 py-1 rounded-full bg-violet-100/80 text-violet-800 text-xs font-extrabold tracking-tight border border-violet-200/70">
+                  <span className="w-1.5 h-1.5 rounded-full bg-violet-600 animate-pulse"></span>
+                  <span>45-Day Agentic AI Accelerator</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#BEEE44]"></span>
+                </div>
+
+                {/* Description */}
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-3 font-medium">
+                  45-day live industrial cohort led directly by Levlox founders. Build autonomous ReAct swarms, LangGraph state machines, and Groq LLMOps with architect-audited PRs.
+                </p>
+
+                {/* Clean Spec Telemetry Strip */}
+                <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2.5 text-center">
+                  <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/90 hover:border-violet-300 hover:bg-white hover:shadow-xs transition-all">
+                    <div className="text-sm sm:text-base font-black text-slate-950">45 Days</div>
+                    <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Live Sprints</div>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/90 hover:border-violet-300 hover:bg-white hover:shadow-xs transition-all">
+                    <div className="text-sm sm:text-base font-black text-slate-950">LangGraph</div>
+                    <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">ReAct Swarms</div>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/90 hover:border-violet-300 hover:bg-white hover:shadow-xs transition-all">
+                    <div className="text-sm sm:text-base font-black text-slate-950">Audited PRs</div>
+                    <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">Architect Reviews</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Button: Contact Us to Enroll */}
+              <div className="mt-6 pt-4 border-t border-slate-100">
+                <button
+                  onClick={() => scrollToSection('contact')}
+                  className="w-full inline-flex items-center justify-between py-3.5 px-6 rounded-full bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-bold text-xs sm:text-sm tracking-tight transition-all duration-300 shadow-[0_8px_20px_rgba(124,58,237,0.35)] hover:shadow-[0_12px_28px_rgba(124,58,237,0.5)] hover:scale-[1.01] active:scale-98 group/btn cursor-pointer border border-violet-400/30"
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Contact Us to Enroll</span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#BEEE44] text-black text-[10px] font-mono font-black tracking-tight">
+                      Agentic AI
+                    </span>
+                    <ArrowUpRight className="w-4 h-4 text-white group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                  </span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -840,7 +843,7 @@ export const CompanyHomePage: React.FC = () => {
               CAREERS AT LEVLOX
             </span>
             <h2 className="text-3xl sm:text-5xl font-black text-slate-950 mt-3.5 tracking-tight">
-              Join the Levlox <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600">Engineering &amp; Creative Team.</span>
+              If Success Is What Drives You to Work, <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600">Join Us.</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-2.5 max-w-xl mx-auto font-normal leading-relaxed">
               We are expanding our core team. Select your role below and submit your candidate profile directly to our founders.
@@ -1700,10 +1703,10 @@ export const CompanyHomePage: React.FC = () => {
 
               {/* Bold Title Hierarchy */}
               <h3 className="text-2xl sm:text-4xl lg:text-[54px] font-black text-slate-950 tracking-tight leading-tight">
-                Trusted by leaders
+                What People Say
               </h3>
               <h4 className="text-2xl sm:text-4xl lg:text-[54px] font-bold text-[#94A3B8] tracking-tight leading-tight mt-1">
-                from various industries
+                About Us?
               </h4>
 
               {/* Supporting Subtitle */}
@@ -1735,13 +1738,13 @@ export const CompanyHomePage: React.FC = () => {
               <div>
                 <span className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-widest text-violet-900 bg-violet-100/70 px-4 py-1.5 rounded-full border border-violet-200/80 shadow-2xs">
                   <span className="w-1.5 h-1.5 rounded-full bg-violet-600 animate-pulse"></span>
-                  GET IN TOUCH
+                  CONNECT WITH US
                 </span>
                 <h2 className="text-3xl sm:text-5xl font-black text-slate-950 mt-3.5 tracking-tight">
-                  Connect with <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600">Levlox Tech.</span>
+                  Connect With <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600">Us.</span>
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-2.5 leading-relaxed font-normal">
-                  Whether you want to apply for a role, ask about our 45-day Agentic AI accelerator, or discuss enterprise partnerships, our leadership team is ready to talk.
+                  Feel bored? Connect with us and learn AI, or send me your personalised problem.
                 </p>
               </div>
 
