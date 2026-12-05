@@ -558,13 +558,18 @@ export const CompanyHomePage: React.FC = () => {
 
         {/* Center Content: Headline + Subtitle + Action CTAs */}
         <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 text-center pt-3 sm:pt-4">
-          {/* Main Headline (Enhanced for Phone & Desktop Impact) */}
-          <h1 className="text-[28px] min-[390px]:text-[32px] sm:text-5xl md:text-6xl lg:text-[62px] font-black text-slate-950 tracking-[-0.03em] leading-[1.12] sm:leading-[1.08] max-w-5xl mx-auto drop-shadow-2xs text-balance">
-            We Save People From Layoffs &amp; Getting Replaced by{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-700 via-indigo-700 to-slate-950">
-              AI
+          {/* Main Headline (2-Line Desktop + Balanced Mobile) */}
+          <h1 className="text-[24px] min-[390px]:text-[26px] sm:text-4xl md:text-[28px] lg:text-[38px] xl:text-[44px] font-black text-slate-950 tracking-[-0.03em] leading-[1.15] sm:leading-[1.12] max-w-6xl mx-auto drop-shadow-2xs">
+            <span className="md:block md:whitespace-nowrap">
+              We Save People From Layoffs
             </span>{' '}
-            Through AI Automations<span className="text-[#BEEE44]">.</span>
+            <span className="md:block md:whitespace-nowrap md:mt-1">
+              &amp; Getting Replaced by{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-700 via-indigo-700 to-slate-950">
+                AI
+              </span>{' '}
+              Through AI Automations<span className="text-[#BEEE44]">.</span>
+            </span>
           </h1>
 
           {/* Refined Subtitle */}
