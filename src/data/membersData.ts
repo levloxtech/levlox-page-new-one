@@ -121,23 +121,23 @@ export const MEMBERS_DATA: Record<string, MemberTheme> = {
     instagramHandle: '@levlox.hari',
     instagramUrl: 'https://www.instagram.com/levlox.hari',
     badge: 'HARI EDITION • ENTERPRISE GROQ & MULTI-AGENT TRACK',
-    paletteName: '05. Emerald Slate × Cool Steel',
-    personality: 'Fast, precise, performance-driven and modern.',
+    paletteName: '05. Royal Sapphire × Cool Slate',
+    personality: 'Executive, sharp, architectural and modern.',
     colors: {
-      dominant: '#059669',       // Emerald Green
-      background: '#F0FDF4',     // Mint Light
-      typography: '#064E3B',     // Deep Pine
-      supporting: '#A7F3D0',     // Light Mint Border
+      dominant: '#2563EB',       // Royal Sapphire Blue
+      background: '#F4F7FC',     // Crisp Ice Slate
+      typography: '#0F172A',     // Deep Midnight Slate
+      supporting: '#CBD8EE',     // Soft Sapphire Border
       surface: '#FFFFFF',
-      surfaceMuted: '#DCFCE7',
-      textMuted: '#047857',
-      glow: 'rgba(5, 150, 105, 0.25)',
-      dominantHover: '#047857',
-      contrastBg: '#064E3B',
-      contrastSurface: '#022C22',
+      surfaceMuted: '#E8EFFA',
+      textMuted: '#475569',
+      glow: 'rgba(37, 99, 235, 0.22)',
+      dominantHover: '#1D4ED8',
+      contrastBg: '#0F172A',     // Rich Midnight Navy for contrast sections
+      contrastSurface: '#1E293B',
       contrastText: '#FFFFFF',
-      contrastTextMuted: '#A7F3D0',
-      contrastBorder: 'rgba(167, 243, 208, 0.25)',
+      contrastTextMuted: '#CBD5E1',
+      contrastBorder: 'rgba(148, 163, 184, 0.25)',
     },
   },
 };
