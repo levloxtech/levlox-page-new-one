@@ -1,6 +1,6 @@
 {
   "mine": {
-    "heroVideoUrl": "https://www.levloxstudent.com/uploads/hero-banner/videos/Riswanth_Story_1795535555003_0fe6cf51.mp4",
+    "heroVideoUrl": "/vps-uploads/Abdul_sir_VSL_1796383551398.mp4",
     "heroThumbnailUrl": "/rise-above-the-crowd.png",
     "heroDuration": "8:53",
     "nextWorkshop": {
@@ -25,49 +25,62 @@
     "previousWorkshop": {
       "title": "Real-World Production Case Study: 100k Req/min RAG Architecture",
       "projectName": "Full-Stack Industrial Agentic Pipeline Walkthrough",
-      "videoUrl": "https://www.levloxstudent.com/uploads/hero-banner/videos/Riswanth_Story_1795535555003_0fe6cf51.mp4",
+      "videoUrl": "",
       "duration": "1h 24m 18s",
       "attendeesCount": 412
     },
     "testimonials": [
       {
-        "id": "test-1796221526715",
-        "name": "asdfasdfasdf",
-        "role": "Software Engineer → Agentic AI Architect (32 LPA)",
+        "id": "riswanth-1796370455791",
+        "name": "Riswanth K",
+        "role": "Python Backend Developer",
         "rating": 5,
-        "feedback": "asdfadsfasdfsadfas",
-        "initial": "A",
-        "imageUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85",
-        "videoDuration": "1:30",
+        "feedback": "Building real-world AI applications and solving practical technical challenges helped me gain an edge over other candidates.",
+        "initial": "R",
+        "imageUrl": "https://drive.google.com/file/d/1xeiep_Qonpp2c7-8V8Mufqngj61oUFNz/view?usp=sharing",
+        "videoDuration": "4:33",
         "hasVideo": true,
-        "videoUrl": "",
-        "linkedinUrl": "https://linkedin.com"
+        "videoUrl": "/vps-uploads/rishvanth_-_A_1796379257387.mp4",
+        "linkedinUrl": "https://www.linkedin.com/in/rishvanthkk28?utm_source=share_via&utm_content=profile&utm_medium=member_ios"
+      },
+      {
+        "id": "test-1796221526715",
+        "name": "Magesh",
+        "role": "",
+        "rating": 5,
+        "feedback": "Hands-on experience with AI model deployment and workflow optimization made me more confident in technical interviews.",
+        "initial": "M",
+        "imageUrl": "https://drive.google.com/file/d/1XAG6SBqgt6kdQWjNQtxHOrKzIWhFRtCs/view?usp=sharing",
+        "videoDuration": "7:21",
+        "hasVideo": true,
+        "videoUrl": "/vps-uploads/magesh_testimonial_1796379726753.mp4",
+        "linkedinUrl": "https://www.linkedin.com/in/magesh-s-340b65260?utm_source=share_via&utm_content=profile&utm_medium=member_android"
       },
       {
         "id": "test-1796220829696",
-        "name": "fsfgsfdg",
-        "role": "Software Engineer → Agentic AI Architect (32 LPA)",
+        "name": "Saipriya",
+        "role": "",
         "rating": 5,
-        "feedback": "sdfgsdrfgsdfg",
-        "initial": "F",
-        "imageUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85",
-        "videoDuration": "1:30",
+        "feedback": "Developing end-to-end machine learning projects and handling real-time debugging strengthened my problem-solving skills.",
+        "initial": "S",
+        "imageUrl": "https://drive.google.com/file/d/1ug_-rrEBqO017pLKG3ffK_m242cb0Rqc/view?usp=sharing",
+        "videoDuration": "2:16",
         "hasVideo": true,
-        "videoUrl": "",
+        "videoUrl": "/vps-uploads/sai_priya_1796380411440.mp4",
         "linkedinUrl": "https://linkedin.com"
       },
       {
         "id": "test-1796219580612",
-        "name": "fasdfasdfasdf",
-        "role": "Software Engineer → Agentic AI Architect (32 LPA)",
+        "name": "Sabarathinam R",
+        "role": "Data Scientist",
         "rating": 5,
-        "feedback": "asdfasd",
-        "initial": "F",
-        "imageUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85",
-        "videoDuration": "1:30",
+        "feedback": "Working with advanced AI tools and implementing practical solutions helped me stand out during technical evaluations.",
+        "initial": "S",
+        "imageUrl": "https://drive.google.com/file/d/1ZFQm-ki6p7qt7xFlGDnBr2JYm3_nALCl/view?usp=sharing",
+        "videoDuration": "2:08",
         "hasVideo": true,
-        "videoUrl": "",
-        "linkedinUrl": "https://linkedin.com"
+        "videoUrl": "/vps-uploads/sabarathinam_testimonial_1796380604667.mp4",
+        "linkedinUrl": "https://www.linkedin.com/in/rajarathinam-sabarathinam-100154425/?lipi=urn%3Ali%3Apage%3Ap_mwlite_feed%3BBG7Y%2BckmQpqSSDiK3e3mdw%3D%3D"
       }
     ]
   },
@@ -96,7 +109,7 @@
     "previousWorkshop": {
       "title": "Designing Fault-Tolerant Tool-Calling Agents in Enterprise Tech",
       "projectName": "Multi-Agent Code Review & Autonomous Deployment Squad",
-      "videoUrl": "blob:https://www.levlox.in/4472c4ec-1f6a-49ad-8f80-817794d6ddea",
+      "videoUrl": "",
       "duration": "1h 15m 40s",
       "attendeesCount": 380
     },
@@ -111,8 +124,8 @@
         "imageUrl": "https://drive.google.com/file/d/18Mo-lUeARq0a7qHWTk0T-EfRNHuFHpG9/view?usp=sharing",
         "videoDuration": "1:31",
         "hasVideo": true,
-        "videoUrl": "blob:https://www.levlox.in/69829325-b39d-4f4a-9720-15fa8c131ab3",
-        "linkedinUrl": "https://linkedin.com"
+        "videoUrl": "/vps-uploads/girl_-_a_1796378300296.mp4",
+        "linkedinUrl": "https://www.linkedin.com/in/sasmita-k-p/"
       },
       {
         "id": "asmi-test-1",
@@ -121,11 +134,11 @@
         "rating": 5,
         "feedback": "Asmi's direct feedback on agent workflows completely shifted my career. Her hands-on code reviews on LangGraph and prompt engineering helped me land an elite AI role.",
         "initial": "S",
-        "imageUrl": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=700&q=85",
+        "imageUrl": "https://drive.google.com/file/d/1JtM0PzgSk-76B_5vtQRKlIzi2dTC-dDX/view?usp=sharing",
         "videoDuration": "1:00",
         "hasVideo": true,
         "linkedinUrl": "https://linkedin.com",
-        "videoUrl": "blob:https://www.levlox.in/cd26ca8c-e412-400e-9a99-0360760e241f"
+        "videoUrl": "/vps-uploads/shadiya_1796378365226.mp4"
       },
       {
         "id": "asmi-test-2",
@@ -135,10 +148,10 @@
         "feedback": "Building production-ready AI workflows and implementing multi-agent systems gave me a strong advantage in technical interviews.",
         "initial": "S",
         "imageUrl": "https://drive.google.com/file/d/1bQ3OowPcAbPYYINdBTf891Vuyg02bLRt/view?usp=sharing",
-        "videoDuration": "1:08",
+        "videoDuration": "0:53",
         "hasVideo": true,
         "linkedinUrl": "https://www.linkedin.com/in/sowmiya-g-6943a7422?utm_source=share_via&utm_content=profile&utm_medium=member_android",
-        "videoUrl": "blob:https://www.levlox.in/06680a87-cf68-44c6-b99d-d8eb1333ad09"
+        "videoUrl": "/vps-uploads/test_1_1796378411145.mp4"
       }
     ]
   },
@@ -165,36 +178,25 @@
       "recordingUrl": ""
     },
     "previousWorkshop": {
-      "title": "Red-Teaming LLMs: Preventing Prompt Injections and Hallucinations",
-      "projectName": "Defense-in-Depth Agentic Security Architecture",
-      "videoUrl": "",
-      "duration": "1h 19m 50s",
-      "attendeesCount": 395
+      "title": "Agentic AI Workshop",
+      "projectName": "WhatsApp Automation using Groq LLM",
+      "videoUrl": "/vps-uploads/Workshop_1796378704303.mp4",
+      "duration": "26m 47s",
+      "attendeesCount": 3
     },
     "testimonials": [
       {
-        "id": "sathik-test-1",
-        "name": "Pradeep Iyer",
-        "role": "Cybersecurity Engineer → AI Security Architect (38 LPA)",
+        "id": "test-1796377556541",
+        "name": "Harish",
+        "role": "Software Engineer → Agentic AI Architect",
         "rating": 5,
-        "feedback": "Sathik's depth in enterprise compliance, automated red-teaming, and model governance was unprecedented. Best training investment of my career.",
-        "initial": "P",
-        "imageUrl": "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=700&q=85",
-        "videoDuration": "1:50",
+        "feedback": "",
+        "initial": "H",
+        "imageUrl": "",
+        "videoDuration": "2:05",
         "hasVideo": true,
-        "linkedinUrl": "https://linkedin.com"
-      },
-      {
-        "id": "sathik-test-2",
-        "name": "Ananya Sen",
-        "role": "Backend Developer → AI Infrastructure Lead (28 LPA)",
-        "rating": 5,
-        "feedback": "I learned how enterprise banks deploy RAG without data leaks. Transitioned into AI architecture seamlessly within 45 days.",
-        "initial": "A",
-        "imageUrl": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=700&q=85",
-        "videoDuration": "1:25",
-        "hasVideo": true,
-        "linkedinUrl": "https://linkedin.com"
+        "videoUrl": "/vps-uploads/WhatsApp_Video_2026-12-01_at_11_45_56_1796377627058.mp4",
+        "linkedinUrl": "https://www.linkedin.com/in/harish-joy?utm_source=share_via&utm_content=profile&utm_medium=member_ios"
       }
     ]
   },
@@ -223,7 +225,7 @@
     "previousWorkshop": {
       "title": "Real-World Production Case Study: 100k Req/min RAG Architecture",
       "projectName": "Full-Stack Industrial Agentic Pipeline Walkthrough",
-      "videoUrl": "blob:https://www.levlox.in/d9e1a7e5-b41e-4018-ac72-6ae8d18357ac",
+      "videoUrl": "",
       "duration": "1h 24m 18s",
       "attendeesCount": 412
     },
@@ -235,11 +237,11 @@
         "rating": 5,
         "feedback": "Working on real-time AI projects and debugging complex workflows made me stand out from other candidates.",
         "initial": "M",
-        "imageUrl": "",
+        "imageUrl": "https://drive.google.com/file/d/1I6MGImpaSuCl80TE5XxJDJ6QDvwwmdcf/view?usp=sharing",
         "videoDuration": "2:00",
         "hasVideo": true,
         "linkedinUrl": "",
-        "videoUrl": "blob:https://www.levlox.in/e0947c6a-8137-4f8a-a8ef-4f34a0451f9e"
+        "videoUrl": "/vps-uploads/magesh_01_1796377694833.mp4"
       },
       {
         "id": "test-4",
@@ -252,7 +254,7 @@
         "videoDuration": "2:36",
         "hasVideo": true,
         "linkedinUrl": "https://www.linkedin.com/in/guru-yeshvandh-a9b5b6448?utm_source=share_via&utm_content=profile&utm_medium=member_ios",
-        "videoUrl": "blob:https://www.levlox.in/04e8e013-bb78-4595-98c6-28e9289cd0f9"
+        "videoUrl": "/vps-uploads/guru_-h_1796377627967.mp4"
       }
     ],
     "heroThumbnailUrl": ""

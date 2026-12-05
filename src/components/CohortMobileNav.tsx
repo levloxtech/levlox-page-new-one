@@ -76,10 +76,11 @@ export const CohortMobileNav: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    updateActiveTabFromScroll();
+    const rafId = requestAnimationFrame(updateActiveTabFromScroll);
     window.addEventListener('scroll', updateActiveTabFromScroll, { passive: true });
     window.addEventListener('resize', updateActiveTabFromScroll, { passive: true });
     return () => {
+      cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', updateActiveTabFromScroll);
       window.removeEventListener('resize', updateActiveTabFromScroll);
     };

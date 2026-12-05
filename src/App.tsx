@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { AdminContentProvider, useAdminContent } from './context/AdminContentContext';
 import { MemberSwitcher } from './components/MemberSwitcher';
@@ -101,10 +101,39 @@ const AdminRouteAutoOpen: React.FC = () => {
   return <LandingPageContent />;
 };
 
+const ScrollManager: React.FC = () => {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      const targetId = hash.slice(1);
+      let attempts = 0;
+      const tryScroll = () => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' });
+          return;
+        }
+        attempts += 1;
+        if (attempts < 10) {
+          setTimeout(tryScroll, 80);
+        }
+      };
+      const timer = setTimeout(tryScroll, 50);
+      return () => clearTimeout(timer);
+    }
+
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pathname, hash]);
+
+  return null;
+};
+
 export const App: React.FC = () => {
   return (
     <AdminContentProvider>
       <ThemeProvider>
+        <ScrollManager />
         <Routes>
           {/* Default Route: Levlox Tech Company Page */}
           <Route path="/" element={<CompanyHomePage />} />

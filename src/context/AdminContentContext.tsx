@@ -1,7 +1,34 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import type { TestimonialItem } from '../data/testimonialsData';
 import { DEFAULT_WORKSHOP, type WorkshopDetails } from '../data/workshopData';
 import { setActiveVpsBaseUrl, getActiveVpsBaseUrl } from '../utils/videoUtils';
+
+function cleanMediaUrl(url?: string): string {
+  const trimmed = (url || '').trim();
+  if (!trimmed || trimmed.includes('1demo-') || trimmed.startsWith('blob:')) return '';
+  return trimmed;
+}
+
+function sanitizeTrainerContent(content: TrainerContent): TrainerContent {
+  return {
+    ...content,
+    heroVideoUrl: cleanMediaUrl(content.heroVideoUrl),
+    heroThumbnailUrl: cleanMediaUrl(content.heroThumbnailUrl),
+    previousWorkshop: {
+      ...content.previousWorkshop,
+      videoUrl: cleanMediaUrl(content.previousWorkshop?.videoUrl),
+      thumbnailUrl: cleanMediaUrl(content.previousWorkshop?.thumbnailUrl),
+    },
+    testimonials: Array.isArray(content.testimonials)
+      ? content.testimonials.map((t) => ({
+          ...t,
+          imageUrl: cleanMediaUrl(t.imageUrl),
+          videoUrl: cleanMediaUrl(t.videoUrl),
+          linkedinUrl: cleanMediaUrl(t.linkedinUrl),
+        }))
+      : [],
+  };
+}
 
 export interface PreviousWorkshopDetails {
   title: string;
@@ -149,27 +176,22 @@ interface AdminContentContextType {
 
 const AdminContentContext = createContext<AdminContentContextType | undefined>(undefined);
 
+const MEMBER_IDS = ['mine', 'asmi', 'sathik', 'hari'] as const;
+
 export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const memberIds = ['mine', 'asmi', 'sathik', 'hari'];
   const [syncStatus, setSyncStatus] = useState<'synced' | 'saving' | 'offline'>('synced');
   const [storageProvider, setStorageProvider] = useState<string>('checking');
-  const [vpsUrl, setVpsUrl] = useState<string>('');
+  const [vpsUrl, setVpsUrl] = useState<string>(() => getActiveVpsBaseUrl());
 
   const [contentStore, setContentStore] = useState<Record<string, TrainerContent>>(() => {
     const initial: Record<string, TrainerContent> = {};
 
-    for (const id of memberIds) {
+    for (const id of MEMBER_IDS) {
       try {
         const saved = localStorage.getItem(`levlox_trainer_content_${id}`);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (parsed.heroVideoUrl && parsed.heroVideoUrl.includes('1demo-')) {
-            parsed.heroVideoUrl = '';
-          }
-          if (parsed.previousWorkshop?.videoUrl && parsed.previousWorkshop.videoUrl.includes('1demo-')) {
-            parsed.previousWorkshop.videoUrl = '';
-          }
-          initial[id] = { ...DEFAULT_CONTENT_BY_MEMBER[id], ...parsed };
+          initial[id] = sanitizeTrainerContent({ ...DEFAULT_CONTENT_BY_MEMBER[id], ...parsed });
           continue;
         }
       } catch (err) {
@@ -180,10 +202,15 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     return initial;
   });
 
-  // Server Sync Engine: Talks directly to VPS once known (saving Vercel function invocations)
+  const contentStoreRef = useRef(contentStore);
+  useEffect(() => {
+    contentStoreRef.current = contentStore;
+  }, [contentStore]);
+
+  // Server Sync Engine: Talks directly to VPS once known
   const lastSyncAtRef = useRef<number>(0);
 
-  const syncWithServer = async (forceCheck = false) => {
+  const syncWithServer = useCallback(async (forceCheck = false) => {
     let remoteAvailable = false;
     try {
       const knownVps = getActiveVpsBaseUrl();
@@ -206,11 +233,11 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
         setVpsUrl(vpsUrlHeader);
       }
 
-      // If /api/content is unavailable (e.g. Cloudflare Pages / Netlify static hosting),
+      // If /api/content is unavailable (static Cloudflare hosting),
       // auto-discover the live VPS backend from public/vps-config.json or GitHub registry.
       if (!res || !res.ok || !apiContentType.includes('application/json') || syncHeader === 'unconfigured') {
         let discoveredVps = knownVps;
-        if (!discoveredVps) {
+        if (!discoveredVps || forceCheck) {
           const cfgSources = [
             `/vps-config.json?t=${Date.now()}`,
             `https://raw.githubusercontent.com/levloxtech/levlox-page-new-one/main/public/vps-config.json?t=${Date.now()}`,
@@ -255,55 +282,46 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
       if (res && res.ok) {
         const remote = await res.json();
         if (remote && typeof remote === 'object') {
-          let pendingPush: Record<string, TrainerContent> | null = null;
+          const prev = contentStoreRef.current;
+          const updatedStore: Record<string, TrainerContent> = { ...prev };
+          const toPush: Record<string, TrainerContent> = {};
+          let hasLocalUnsynced = false;
 
-          setContentStore((prev) => {
-            const updatedStore: Record<string, TrainerContent> = { ...prev };
-            const toPush: Record<string, TrainerContent> = {};
-            let hasLocalUnsynced = false;
+          for (const id of MEMBER_IDS) {
+            const remoteMember = remote[id]
+              ? sanitizeTrainerContent({ ...DEFAULT_CONTENT_BY_MEMBER[id], ...remote[id] })
+              : null;
+            const localMember = prev[id] ? sanitizeTrainerContent(prev[id]) : null;
 
-            for (const id of memberIds) {
-              const remoteMember = remote[id];
-              const localMember = prev[id];
-
-              if (remoteMember) {
-                // If remote has testimonials or video content, load it
-                updatedStore[id] = {
-                  ...DEFAULT_CONTENT_BY_MEMBER[id],
-                  ...remoteMember,
-                };
-              }
-
-              // Check if THIS browser (e.g. Person A's laptop) has local content that server is missing
-              if (
-                localMember &&
-                ((localMember.testimonials && localMember.testimonials.length > 0 && (!remoteMember?.testimonials || remoteMember.testimonials.length === 0)) ||
-                 (localMember.heroVideoUrl && !remoteMember?.heroVideoUrl) ||
-                 (localMember.previousWorkshop?.videoUrl && !remoteMember?.previousWorkshop?.videoUrl))
-              ) {
-                hasLocalUnsynced = true;
-                toPush[id] = localMember;
-                updatedStore[id] = localMember;
-              }
-
-              try {
-                localStorage.setItem(`levlox_trainer_content_${id}`, JSON.stringify(updatedStore[id]));
-              } catch {}
+            if (remoteMember) {
+              updatedStore[id] = remoteMember;
             }
 
-            if (remoteAvailable && hasLocalUnsynced && Object.keys(toPush).length > 0) {
-              pendingPush = toPush;
+            if (
+              localMember &&
+              ((localMember.testimonials && localMember.testimonials.length > 0 && (!remoteMember?.testimonials || remoteMember.testimonials.length === 0)) ||
+               (localMember.heroVideoUrl && !remoteMember?.heroVideoUrl) ||
+               (localMember.previousWorkshop?.videoUrl && !remoteMember?.previousWorkshop?.videoUrl))
+            ) {
+              hasLocalUnsynced = true;
+              toPush[id] = localMember;
+              updatedStore[id] = localMember;
             }
 
-            return updatedStore;
-          });
+            try {
+              localStorage.setItem(`levlox_trainer_content_${id}`, JSON.stringify(updatedStore[id]));
+            } catch {}
+          }
 
-          if (pendingPush) {
+          setContentStore(updatedStore);
+
+          if (remoteAvailable && hasLocalUnsynced && Object.keys(toPush).length > 0) {
             setSyncStatus('saving');
-            fetch('/api/content', {
+            const targetVps = getActiveVpsBaseUrl();
+            fetch(targetVps ? `${targetVps}/api/content` : '/api/content', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(pendingPush),
+              body: JSON.stringify(toPush),
             })
               .then(async (postRes) => {
                 const ct = postRes.headers.get('content-type') || '';
@@ -324,14 +342,14 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     } catch {
       setSyncStatus('offline');
     }
-  };
+  }, []);
 
   useEffect(() => {
-    // Initial fetch on page load
-    lastSyncAtRef.current = Date.now();
-    syncWithServer();
+    const initTimer = setTimeout(() => {
+      lastSyncAtRef.current = Date.now();
+      syncWithServer();
+    }, 0);
 
-    // Re-sync when user returns to tab after >45s (hits VPS directly once URL is known — 0 Vercel quota)
     const handleFocus = () => {
       if (Date.now() - lastSyncAtRef.current > 45_000) {
         lastSyncAtRef.current = Date.now();
@@ -340,7 +358,6 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     };
     window.addEventListener('focus', handleFocus);
 
-    // Light 60s background refresh ONLY when direct VPS backend is connected (avoids Vercel 402 quota)
     const interval = setInterval(() => {
       if (getActiveVpsBaseUrl()) {
         lastSyncAtRef.current = Date.now();
@@ -349,10 +366,11 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }, 60_000);
 
     return () => {
+      clearTimeout(initTimer);
       window.removeEventListener('focus', handleFocus);
       clearInterval(interval);
     };
-  }, []);
+  }, [syncWithServer]);
 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     try {
@@ -521,6 +539,7 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
   );
 };
 
+// oxlint-disable-next-line react/only-export-components
 export const useAdminContent = () => {
   const context = useContext(AdminContentContext);
   if (!context) {

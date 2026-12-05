@@ -177,17 +177,23 @@ export const Hero: React.FC<HeroProps> = () => {
               {/* Preview Thumbnail & Frosted Play Button */}
               {(!isPlaying || isMobile) && (
                 <div
-                  onClick={() => handlePlay()}
-                  className="absolute inset-0 cursor-pointer flex items-center justify-center z-20 group"
-                  role="button"
-                  tabIndex={0}
-                  aria-label="Play video"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handlePlay();
-                    }
-                  }}
+                  onClick={parsedVideo.embedUrl ? () => handlePlay() : undefined}
+                  className={`absolute inset-0 flex items-center justify-center z-20 group ${
+                    parsedVideo.embedUrl ? 'cursor-pointer' : 'cursor-default'
+                  }`}
+                  role={parsedVideo.embedUrl ? 'button' : undefined}
+                  tabIndex={parsedVideo.embedUrl ? 0 : undefined}
+                  aria-label={parsedVideo.embedUrl ? 'Play video' : undefined}
+                  onKeyDown={
+                    parsedVideo.embedUrl
+                      ? (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handlePlay();
+                          }
+                        }
+                      : undefined
+                  }
                 >
                   <AdaptiveThumbnail
                     src={thumbnailUrl}
@@ -196,21 +202,27 @@ export const Hero: React.FC<HeroProps> = () => {
                     onRatioDetected={setIsPortraitOrSquare}
                   />
 
-                  {/* Frosted Play Button */}
-                  <div
-                    className={`relative z-20 ${
-                      isPortraitOrSquare ? 'w-14 h-14 sm:w-[72px] sm:h-[72px]' : 'w-16 h-16 sm:w-20 sm:h-20'
-                    } rounded-full bg-[#0F172A]/60 backdrop-blur-md border-[2.5px] border-white/95 text-white flex items-center justify-center pl-1 transition-all duration-200 hover:scale-110 active:scale-95 group-hover:scale-105 cursor-pointer`}
-                    style={{
-                      boxShadow: `0 8px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 22px ${currentMember.colors.glow}`,
-                    }}
-                  >
-                    <Play
-                      className={`${
-                        isPortraitOrSquare ? 'w-6 h-6 sm:w-7 sm:h-7' : 'w-7 h-7 sm:w-8 sm:h-8'
-                      } fill-white text-white`}
-                    />
-                  </div>
+                  {/* Frosted Play Button (Only when video URL is ready) */}
+                  {parsedVideo.embedUrl ? (
+                    <div
+                      className={`relative z-20 ${
+                        isPortraitOrSquare ? 'w-14 h-14 sm:w-[72px] sm:h-[72px]' : 'w-16 h-16 sm:w-20 sm:h-20'
+                      } rounded-full bg-[#0F172A]/60 backdrop-blur-md border-[2.5px] border-white/95 text-white flex items-center justify-center pl-1 transition-all duration-200 hover:scale-110 active:scale-95 group-hover:scale-105 cursor-pointer`}
+                      style={{
+                        boxShadow: `0 8px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 22px ${currentMember.colors.glow}`,
+                      }}
+                    >
+                      <Play
+                        className={`${
+                          isPortraitOrSquare ? 'w-6 h-6 sm:w-7 sm:h-7' : 'w-7 h-7 sm:w-8 sm:h-8'
+                        } fill-white text-white`}
+                      />
+                    </div>
+                  ) : (
+                    <div className="relative z-20 px-4 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/25 text-white text-xs font-mono uppercase tracking-wider shadow-lg">
+                      Masterclass Video Coming Soon
+                    </div>
+                  )}
                 </div>
               )}
             </div>

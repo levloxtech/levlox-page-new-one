@@ -12,10 +12,27 @@ export interface ParsedVideo {
   directViewUrl?: string;
 }
 
-let activeVpsBaseUrl = '';
+const VPS_CACHE_KEY = 'levlox_vps_base_url';
+
+let activeVpsBaseUrl = (() => {
+  try {
+    return (typeof localStorage !== 'undefined' ? localStorage.getItem(VPS_CACHE_KEY) || '' : '')
+      .trim()
+      .replace(/\/+$/, '');
+  } catch {
+    return '';
+  }
+})();
 
 export function setActiveVpsBaseUrl(url: string) {
   activeVpsBaseUrl = (url || '').trim().replace(/\/+$/, '');
+  try {
+    if (typeof localStorage !== 'undefined' && activeVpsBaseUrl) {
+      localStorage.setItem(VPS_CACHE_KEY, activeVpsBaseUrl);
+    }
+  } catch {
+    // Ignore storage quota issues
+  }
 }
 
 export function getActiveVpsBaseUrl(): string {
@@ -66,12 +83,12 @@ function extractRawUrl(input: string): string {
  * Parses any video URL (Google Drive, YouTube, or direct MP4/WebM) into a standardized embed format.
  */
 export function parseVideoUrl(url?: string): ParsedVideo {
-  if (!url || !url.trim() || url.includes('1demo-')) {
+  if (!url || !url.trim() || url.includes('1demo-') || url.trim().startsWith('blob:')) {
     return { type: 'none', embedUrl: '', originalUrl: '' };
   }
 
   const cleaned = resolveVpsMediaUrl(extractRawUrl(url));
-  if (!cleaned) {
+  if (!cleaned || cleaned.startsWith('blob:')) {
     return { type: 'none', embedUrl: '', originalUrl: '' };
   }
 
@@ -149,7 +166,7 @@ export function parseVideoUrl(url?: string): ParsedVideo {
  * Validates whether a URL is a valid video link.
  */
 export function isValidVideoUrl(url?: string): boolean {
-  if (!url || !url.trim() || url.includes('1demo-')) return false;
+  if (!url || !url.trim() || url.includes('1demo-') || url.trim().startsWith('blob:')) return false;
   const parsed = parseVideoUrl(url);
   return parsed.type !== 'none' && !!parsed.embedUrl;
 }
@@ -158,12 +175,12 @@ export function isValidVideoUrl(url?: string): boolean {
  * Converts a Google Drive link, YouTube link, or direct image link into a valid browser image source URL.
  */
 export function parseImageUrl(url?: string): string {
-  if (!url || !url.trim() || url.includes('1demo-')) {
+  if (!url || !url.trim() || url.includes('1demo-') || url.trim().startsWith('blob:')) {
     return '';
   }
 
   const cleaned = resolveVpsMediaUrl(extractRawUrl(url));
-  if (!cleaned) return '';
+  if (!cleaned || cleaned.startsWith('blob:')) return '';
 
   // 1. Google Drive image link conversion:
   if (

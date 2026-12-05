@@ -34,7 +34,7 @@ export const StudentProjectsPage: React.FC = () => {
       <header className="sticky top-0 z-40 bg-theme-bg/90 backdrop-blur-xl border-b border-theme-border shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <Link
-            to="/"
+            to={currentMember.route || '/abdul'}
             className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-theme-typo hover:text-theme-dominant transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -48,13 +48,13 @@ export const StudentProjectsPage: React.FC = () => {
             </span>
           </Link>
 
-          <a
-            href="/#application-form"
+          <Link
+            to={`${currentMember.route || '/abdul'}#application-form`}
             className="px-4 py-2 rounded-xl text-white font-bold text-xs font-mono tracking-wider uppercase transition-all shadow-sm hover:opacity-95"
             style={{ backgroundColor: currentMember.colors.dominant }}
           >
             Apply for Cohort &rarr;
-          </a>
+          </Link>
         </div>
       </header>
 

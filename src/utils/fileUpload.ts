@@ -170,7 +170,7 @@ export async function uploadMediaFile(
           resolve({
             success: false,
             error:
-              'Upload API (/api/upload) returned HTML instead of JSON. Configure BLOB_READ_WRITE_TOKEN or GITHUB_TOKEN in Vercel, or paste a Google Drive / YouTube URL.',
+              'Direct upload server is currently offline. Check that the VPS media backend is running, or paste a Google Drive / YouTube URL.',
           });
           return;
         }
@@ -190,7 +190,7 @@ export async function uploadMediaFile(
         }
         if (xhr.status === 413) {
           serverError =
-            'File exceeds the 4.2 MB serverless upload limit. Upload larger videos to Google Drive or YouTube and paste the link in the "Google Drive / URL" tab.';
+            'File exceeds the upload limit on this connection. Upload via the VPS media server or paste a Google Drive / YouTube link.';
         }
         resolve({
           success: false,

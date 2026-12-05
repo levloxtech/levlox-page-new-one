@@ -127,17 +127,23 @@ export const PreviousWorkshop: React.FC<PreviousWorkshopProps> = () => {
               {/* Preview Thumbnail and Frosted Play Button */}
               {!isPlaying && (
                 <div
-                  onClick={() => handlePlay()}
-                  className="absolute inset-0 cursor-pointer flex flex-col items-center justify-center z-20 group p-4 text-center"
-                  role="button"
-                  tabIndex={0}
-                  aria-label="Play recorded workshop"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handlePlay();
-                    }
-                  }}
+                  onClick={parsedVideo.embedUrl ? () => handlePlay() : undefined}
+                  className={`absolute inset-0 flex flex-col items-center justify-center z-20 group p-4 text-center ${
+                    parsedVideo.embedUrl ? 'cursor-pointer' : 'cursor-default'
+                  }`}
+                  role={parsedVideo.embedUrl ? 'button' : undefined}
+                  tabIndex={parsedVideo.embedUrl ? 0 : undefined}
+                  aria-label={parsedVideo.embedUrl ? 'Play recorded workshop' : undefined}
+                  onKeyDown={
+                    parsedVideo.embedUrl
+                      ? (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handlePlay();
+                          }
+                        }
+                      : undefined
+                  }
                 >
                   {(() => {
                     const workshopThumb = parseImageUrl(prevWorkshop.thumbnailUrl) || parsedVideo.thumbnailUrl;
@@ -154,15 +160,21 @@ export const PreviousWorkshop: React.FC<PreviousWorkshopProps> = () => {
                     );
                   })()}
 
-                  {/* Frosted Play Button */}
-                  <div
-                    className="relative z-20 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#0F172A]/60 backdrop-blur-md border-[2.5px] border-white/95 text-white flex items-center justify-center pl-1 transition-all duration-200 hover:scale-110 active:scale-95 group-hover:scale-105 cursor-pointer mb-3"
-                    style={{
-                      boxShadow: `0 8px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 20px ${currentMember.colors.glow}`,
-                    }}
-                  >
-                    <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-white text-white" />
-                  </div>
+                  {/* Frosted Play Button (Only when video URL is ready) */}
+                  {parsedVideo.embedUrl ? (
+                    <div
+                      className="relative z-20 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#0F172A]/60 backdrop-blur-md border-[2.5px] border-white/95 text-white flex items-center justify-center pl-1 transition-all duration-200 hover:scale-110 active:scale-95 group-hover:scale-105 cursor-pointer mb-3"
+                      style={{
+                        boxShadow: `0 8px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 20px ${currentMember.colors.glow}`,
+                      }}
+                    >
+                      <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-white text-white" />
+                    </div>
+                  ) : (
+                    <div className="relative z-20 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/25 text-white text-[11px] font-mono uppercase tracking-wider mb-3">
+                      Recording Uploading Soon
+                    </div>
+                  )}
 
                   {/* Workshop Title Preview Overlay */}
                   <div className="relative z-20 max-w-lg pointer-events-none">

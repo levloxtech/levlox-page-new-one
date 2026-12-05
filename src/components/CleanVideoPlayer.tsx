@@ -59,6 +59,12 @@ export const CleanVideoPlayer: React.FC<CleanVideoPlayerProps> = ({
     const vid = videoRef.current;
     if (!vid) return;
 
+    const resetTimer = setTimeout(() => {
+      setHasError(false);
+      setCurrentTime(0);
+      setDuration(0);
+    }, 0);
+
     if (autoPlay) {
       const p = vid.play();
       if (p !== undefined) {
@@ -74,6 +80,7 @@ export const CleanVideoPlayer: React.FC<CleanVideoPlayerProps> = ({
     }
 
     return () => {
+      clearTimeout(resetTimer);
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     };
   }, [src, autoPlay, scheduleHideControls]);

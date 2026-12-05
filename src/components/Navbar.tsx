@@ -13,7 +13,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookSlotClick, onProgramClick 
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { currentMember } = useTheme();
+  const [prevMemberId, setPrevMemberId] = useState(currentMember.id);
   const { setIsAdminModalOpen } = useAdminContent();
+
+  if (prevMemberId !== currentMember.id) {
+    setPrevMemberId(currentMember.id);
+    setMobileMenuOpen(false);
+  }
 
   useEffect(() => {
     const handleScroll = () => {
@@ -22,11 +28,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookSlotClick, onProgramClick 
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
-
-  // Close mobile drawer when switching trainer cohort routes
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [currentMember.id]);
 
   const accentColor =
     currentMember.id === 'mine'

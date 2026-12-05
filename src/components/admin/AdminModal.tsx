@@ -81,14 +81,16 @@ export const AdminModal: React.FC = () => {
       return;
     }
     if (sawSavingRef.current) {
-      if (syncStatus === 'synced') {
-        showToast(pendingSyncInfo.successMessage, 'success', 4500);
-      } else {
-        showToast(pendingSyncInfo.offlineMessage, 'error', 6500);
-      }
-      setPendingSyncInfo(null);
-      sawSavingRef.current = false;
-      return;
+      const doneTimer = setTimeout(() => {
+        if (syncStatus === 'synced') {
+          showToast(pendingSyncInfo.successMessage, 'success', 4500);
+        } else {
+          showToast(pendingSyncInfo.offlineMessage, 'error', 6500);
+        }
+        setPendingSyncInfo(null);
+        sawSavingRef.current = false;
+      }, 0);
+      return () => clearTimeout(doneTimer);
     }
     const timer = setTimeout(() => {
       if (syncStatus === 'synced') {
@@ -181,7 +183,7 @@ export const AdminModal: React.FC = () => {
     triggerSyncedUpdate(
       formData,
       `Settings saved & synced live! All laptops and phones will see ${trainerName}'s updates.`,
-      `Saved on this browser only — remote server sync is offline. Configure Vercel Environment Variables so all devices see updates.`
+      `Saved on this browser only — remote VPS backend sync is offline. Check VPS status so all devices see updates.`
     );
   };
 
@@ -475,7 +477,7 @@ export const AdminModal: React.FC = () => {
                     showToast(
                       ok
                         ? 'All trainers & testimonials pushed to live cloud database!'
-                        : 'Push failed — check database configuration in Vercel.',
+                        : 'Push failed — check VPS backend connection.',
                       ok ? 'success' : 'error',
                       4500
                     );
