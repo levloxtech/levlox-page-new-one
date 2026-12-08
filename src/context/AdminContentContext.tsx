@@ -222,10 +222,12 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
       if (vpsBase) {
         setVpsUrl(vpsBase);
         res = await fetch(`${vpsBase}/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
-        // If cached tunnel URL rotated and failed, refresh /vps-config.json once
+        // If cached tunnel URL rotated and failed, clear dead cache and discover newest URL
         if ((!res || !res.ok) && !forceCheck) {
+          setActiveVpsBaseUrl('');
+          setVpsUrl('');
           const freshVps = await ensureVpsBaseUrl(true);
-          if (freshVps && freshVps !== vpsBase) {
+          if (freshVps) {
             setVpsUrl(freshVps);
             res = await fetch(`${freshVps}/api/content?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
           }
@@ -337,6 +339,40 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     return contentStore[key] || DEFAULT_CONTENT_BY_MEMBER.mine;
   };
 
+  const postContentWithFailover = useCallback(
+    async (bodyObj: Record<string, TrainerContent>): Promise<Response | null> => {
+      const sendPost = async (base: string): Promise<Response | null> => {
+        if (!base && !isLocalDev) return null;
+        const url = base ? `${base}/api/content` : '/api/content';
+        try {
+          return await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bodyObj),
+          });
+        } catch {
+          return null;
+        }
+      };
+
+      const vpsBase = await ensureVpsBaseUrl();
+      if (vpsBase) setVpsUrl(vpsBase);
+      let res = await sendPost(vpsBase);
+
+      if ((!res || !res.ok) && !isLocalDev) {
+        setActiveVpsBaseUrl('');
+        setVpsUrl('');
+        const freshVps = await ensureVpsBaseUrl(true);
+        if (freshVps) {
+          setVpsUrl(freshVps);
+          res = await sendPost(freshVps);
+        }
+      }
+      return res;
+    },
+    [isLocalDev]
+  );
+
   const updateContent = (memberId: string, patch: Partial<TrainerContent>) => {
     const key = memberId === '/' || memberId === '' ? 'mine' : memberId;
     const current = contentStoreRef.current[key] || DEFAULT_CONTENT_BY_MEMBER[key] || DEFAULT_CONTENT_BY_MEMBER.mine;
@@ -357,19 +393,7 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }));
 
     setSyncStatus('saving');
-    ensureVpsBaseUrl()
-      .then((vpsBase) => {
-        if (vpsBase) setVpsUrl(vpsBase);
-        if (!vpsBase && !isLocalDev) {
-          return null;
-        }
-        const postUrl = vpsBase ? `${vpsBase}/api/content` : '/api/content';
-        return fetch(postUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ [key]: updated }),
-        });
-      })
+    postContentWithFailover({ [key]: updated })
       .then(async (res) => {
         if (!res) {
           setSyncStatus('offline');
@@ -403,16 +427,7 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
       [key]: defaultData,
     }));
 
-    ensureVpsBaseUrl()
-      .then((vpsBase) => {
-        if (!vpsBase && !isLocalDev) return null;
-        return fetch(vpsBase ? `${vpsBase}/api/content` : '/api/content', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ [key]: defaultData }),
-        });
-      })
-      .catch(() => {});
+    postContentWithFailover({ [key]: defaultData }).catch(() => {});
   };
 
   const login = (email: string, pass: string): boolean => {
@@ -451,21 +466,15 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const pushAllToServer = async (): Promise<boolean> => {
     setSyncStatus('saving');
     try {
-      const vpsBase = await ensureVpsBaseUrl();
-      if (vpsBase) setVpsUrl(vpsBase);
-      if (!vpsBase && !isLocalDev) {
-        setSyncStatus('offline');
-        return false;
-      }
       const cleanPayload: Record<string, TrainerContent> = {};
       for (const id of MEMBER_IDS) {
         cleanPayload[id] = sanitizeTrainerContent(contentStoreRef.current[id] || DEFAULT_CONTENT_BY_MEMBER[id]);
       }
-      const res = await fetch(vpsBase ? `${vpsBase}/api/content` : '/api/content', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(cleanPayload),
-      });
+      const res = await postContentWithFailover(cleanPayload);
+      if (!res) {
+        setSyncStatus('offline');
+        return false;
+      }
       const ct = res.headers.get('content-type') || '';
       const payload = ct.includes('application/json') ? await res.json().catch(() => null) : null;
       if (res.ok && payload && payload.ok !== false && !payload.error) {

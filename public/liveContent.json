@@ -1,7 +1,7 @@
 {
   "mine": {
     "heroVideoUrl": "/vps-uploads/Abdul_sir_VSL_1796383551398.mp4",
-    "heroThumbnailUrl": "/rise-above-the-crowd.png",
+    "heroThumbnailUrl": "/vps-uploads/Untitled_Design_4__1796461052325.png",
     "heroDuration": "8:53",
     "nextWorkshop": {
       "id": "ws-upcoming-01",
@@ -23,11 +23,12 @@
       "recordingUrl": ""
     },
     "previousWorkshop": {
-      "title": "Real-World Production Case Study: 100k Req/min RAG Architecture",
-      "projectName": "Full-Stack Industrial Agentic Pipeline Walkthrough",
-      "videoUrl": "",
-      "duration": "1h 24m 18s",
-      "attendeesCount": 412
+      "title": "Beyond ChatGPT: Building Intelligent AI Agents From Generative AI to Autonomous AI Systems – Think, Plan & Execute.",
+      "projectName": "Agentic AI Workshop",
+      "videoUrl": "https://drive.google.com/file/d/1Gi_VKjYc5ius-MIXhRrst8HXhpsyzfzj/view?usp=sharing",
+      "duration": "1h 12m 19s",
+      "attendeesCount": 55,
+      "thumbnailUrl": ""
     },
     "testimonials": [
       {
@@ -111,7 +112,8 @@
       "projectName": "Multi-Agent Code Review & Autonomous Deployment Squad",
       "videoUrl": "",
       "duration": "1h 15m 40s",
-      "attendeesCount": 380
+      "attendeesCount": 380,
+      "thumbnailUrl": ""
     },
     "testimonials": [
       {
@@ -153,7 +155,8 @@
         "linkedinUrl": "https://www.linkedin.com/in/sowmiya-g-6943a7422?utm_source=share_via&utm_content=profile&utm_medium=member_android",
         "videoUrl": "/vps-uploads/test_1_1796378411145.mp4"
       }
-    ]
+    ],
+    "heroThumbnailUrl": "/vps-uploads/Untitled_Design_2__1796460979966.png"
   },
   "sathik": {
     "heroVideoUrl": "https://drive.google.com/file/d/1J96Er2disbh1moVmbGm-7KXasikfDbgd/view?usp=sharing",
@@ -182,9 +185,23 @@
       "projectName": "WhatsApp Automation using Groq LLM",
       "videoUrl": "/vps-uploads/Workshop_1796378704303.mp4",
       "duration": "26m 47s",
-      "attendeesCount": 3
+      "attendeesCount": 3,
+      "thumbnailUrl": ""
     },
     "testimonials": [
+      {
+        "id": "test-1796460774121",
+        "name": "Sruthi",
+        "role": "Teacher → Agentic AI Engineer",
+        "rating": 5,
+        "feedback": "",
+        "initial": "S",
+        "imageUrl": "",
+        "videoDuration": "0:23",
+        "hasVideo": true,
+        "videoUrl": "/vps-uploads/WhatsApp_Video_2026-11-28_at_22_19_18_1796460892118.mp4",
+        "linkedinUrl": "https://www.linkedin.com/in/sruthivignesh?utm_source=share_via&utm_content=profile&utm_medium=member_android"
+      },
       {
         "id": "test-1796377556541",
         "name": "Harish",
@@ -198,7 +215,8 @@
         "videoUrl": "/vps-uploads/WhatsApp_Video_2026-12-01_at_11_45_56_1796377627058.mp4",
         "linkedinUrl": "https://www.linkedin.com/in/harish-joy?utm_source=share_via&utm_content=profile&utm_medium=member_ios"
       }
-    ]
+    ],
+    "heroThumbnailUrl": "/vps-uploads/Untitled_Design_3__1796461021373.png"
   },
   "hari": {
     "heroVideoUrl": "https://drive.google.com/file/d/1LGxROATvNpeIms4qMaUcfkFJGTmwzHZf/view?usp=drive_link",
@@ -227,7 +245,8 @@
       "projectName": "Full-Stack Industrial Agentic Pipeline Walkthrough",
       "videoUrl": "",
       "duration": "1h 24m 18s",
-      "attendeesCount": 412
+      "attendeesCount": 412,
+      "thumbnailUrl": ""
     },
     "testimonials": [
       {
@@ -257,6 +276,6 @@
         "videoUrl": "/vps-uploads/guru_-h_1796377627967.mp4"
       }
     ],
-    "heroThumbnailUrl": ""
+    "heroThumbnailUrl": "/vps-uploads/Untitled_Design_1_1__1796461038681.png"
   }
 }

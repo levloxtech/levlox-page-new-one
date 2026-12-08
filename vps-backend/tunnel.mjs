@@ -84,7 +84,7 @@ async function publishTunnelUrlToGithub(tunnelUrl) {
         'User-Agent': 'levlox-academy-tunnel',
       },
       body: JSON.stringify({
-        message: 'chore(vps): update live tunnel endpoint [skip ci]',
+        message: 'chore(vps): update live tunnel endpoint',
         content: Buffer.from(`${JSON.stringify(nextPayload, null, 2)}\n`, 'utf8').toString('base64'),
         branch: GITHUB_BRANCH,
         ...(sha ? { sha } : {}),

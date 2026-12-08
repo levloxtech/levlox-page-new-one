@@ -27,8 +27,12 @@ let activeVpsBaseUrl = (() => {
 export function setActiveVpsBaseUrl(url: string) {
   activeVpsBaseUrl = (url || '').trim().replace(/\/+$/, '');
   try {
-    if (typeof localStorage !== 'undefined' && activeVpsBaseUrl) {
-      localStorage.setItem(VPS_CACHE_KEY, activeVpsBaseUrl);
+    if (typeof localStorage !== 'undefined') {
+      if (activeVpsBaseUrl) {
+        localStorage.setItem(VPS_CACHE_KEY, activeVpsBaseUrl);
+      } else {
+        localStorage.removeItem(VPS_CACHE_KEY);
+      }
     }
   } catch {
     // Ignore storage quota issues
@@ -40,33 +44,55 @@ export function getActiveVpsBaseUrl(): string {
 }
 
 /**
- * Ensures the live VPS backend URL is discovered before any admin upload or save,
- * preventing race conditions right after page load.
+ * Ensures the live VPS backend URL is discovered before any admin upload or save.
+ * Checks both GitHub raw registry and local /vps-config.json by newest `updatedAt`
+ * (so rotated Quick Tunnels work immediately even if CDN/static deploy skipped CI).
  */
 export async function ensureVpsBaseUrl(forceRefresh = false): Promise<string> {
   if (activeVpsBaseUrl && !forceRefresh) return activeVpsBaseUrl;
 
   const cfgSources = [
-    `/vps-config.json?t=${Date.now()}`,
     `https://raw.githubusercontent.com/levloxtech/levlox-page-new-one/main/public/vps-config.json?t=${Date.now()}`,
+    `/vps-config.json?t=${Date.now()}`,
   ];
 
-  for (const cfgUrl of cfgSources) {
-    try {
+  const settled = await Promise.allSettled(
+    cfgSources.map(async (cfgUrl) => {
       const res = await fetch(cfgUrl, { cache: 'no-store' });
-      if (res.ok) {
-        const json = await res.json();
-        if (json?.vpsUrl) {
-          setActiveVpsBaseUrl(String(json.vpsUrl));
-          return activeVpsBaseUrl;
+      if (!res.ok) return null;
+      const json = await res.json();
+      const vpsUrl = typeof json?.vpsUrl === 'string' ? json.vpsUrl.trim().replace(/\/+$/, '') : '';
+      if (!vpsUrl) return null;
+      const updatedMs = Date.parse(String(json?.updatedAt || '')) || 0;
+      return { vpsUrl, updatedMs };
+    })
+  );
+
+  const candidates = settled
+    .filter((r): r is PromiseFulfilledResult<{ vpsUrl: string; updatedMs: number } | null> => r.status === 'fulfilled')
+    .map((r) => r.value)
+    .filter((v): v is { vpsUrl: string; updatedMs: number } => Boolean(v))
+    .sort((a, b) => b.updatedMs - a.updatedMs);
+
+  const uniqueUrls = [...new Set(candidates.map((c) => c.vpsUrl))];
+  if (uniqueUrls.length === 0) return '';
+
+  if (forceRefresh && uniqueUrls.length > 1) {
+    for (const candidate of uniqueUrls) {
+      try {
+        const healthRes = await fetch(`${candidate}/api/health?t=${Date.now()}`, { cache: 'no-store' });
+        if (healthRes.ok) {
+          setActiveVpsBaseUrl(candidate);
+          return candidate;
         }
+      } catch {
+        // Try next candidate
       }
-    } catch {
-      // Try next registry source
     }
   }
 
-  return '';
+  setActiveVpsBaseUrl(uniqueUrls[0]);
+  return uniqueUrls[0];
 }
 
 /**
