@@ -323,9 +323,13 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     };
   }, [syncWithServer]);
 
+const ADMIN_AUTH_KEY = 'levlox_admin_auth_v2';
+
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('levlox_admin_auth') === 'true';
+      // Erase any previously cached admin session from legacy passwords
+      localStorage.removeItem('levlox_admin_auth');
+      return localStorage.getItem(ADMIN_AUTH_KEY) === 'true';
     } catch {
       return false;
     }
@@ -433,23 +437,20 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const login = (email: string, pass: string): boolean => {
     const cleanEmail = email.trim().toLowerCase();
     const cleanPass = pass.trim();
-    // Authorized credentials: levloxtech@gmail.com / root@123 or Root@123
     const isEmailValid =
       cleanEmail === 'levloxtech@gmail.com' ||
       cleanEmail === 'admin@levlox.tech' ||
       cleanEmail.endsWith('@levlox.tech') ||
+      cleanEmail.endsWith('@levlox.in') ||
       cleanEmail === 'admin';
 
-    const isPasswordValid =
-      cleanPass === 'root@123' ||
-      cleanPass === 'Root@123' ||
-      cleanPass === 'admin123' ||
-      cleanPass === 'levlox2026';
+    const isPasswordValid = cleanPass === 'levlox@123';
 
     if (isEmailValid && isPasswordValid) {
       setIsAuthenticated(true);
       try {
-        localStorage.setItem('levlox_admin_auth', 'true');
+        localStorage.removeItem('levlox_admin_auth');
+        localStorage.setItem(ADMIN_AUTH_KEY, 'true');
       } catch {}
       return true;
     }
@@ -460,6 +461,7 @@ export const AdminContentProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setIsAuthenticated(false);
     try {
       localStorage.removeItem('levlox_admin_auth');
+      localStorage.removeItem(ADMIN_AUTH_KEY);
     } catch {}
   };
 
